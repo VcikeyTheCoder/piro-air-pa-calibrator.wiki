@@ -1,0 +1,143 @@
+# Using the page
+
+Open **Load Cell** in the Mainsail sidebar, or `http://<printer>/loadcell/`.
+
+## Header
+
+![Header](images/ui-header.png)
+
+| Item | Shows |
+|---|---|
+| `load_cell_probe` | Load cell section in use. Green dot: streaming |
+| `320 Hz` | Measured sample rate |
+| Extruder | Actual / target temperature |
+| Z | Current Z height |
+| Mainsail | Back to Mainsail |
+| Settings | [Settings](#settings) tab |
+
+The same status is shown in every theme. Graphs are dragged to pan and scrolled to zoom everywhere on the page.
+
+## Live
+
+![Live](images/ui-live.png)
+
+Load cell force over the last 10 minutes. The large number is the current force; Min, Max, Mean and Noise σ cover
+the part of the graph in view.
+
+| Control | Action |
+|---|---|
+| ⏮ ◀ ▶ ⏭ | Start, back, forward, back to live |
+| **Live** | Follow new samples |
+| Time window, Y axis | Zoom presets |
+| **Command** | Dashed line: commanded flow, scaled to force |
+| **PA push** | Commanded flow including the PA push and pull-back |
+| Raw / Adjusted | Command at recorded times, or shifted by the measured sensor delay |
+| **Inverted** | Flip the graph. Use it when the load cell reads pushes as negative, as on Run 7 |
+| **Record** | Save a recording (named with the field next to it) |
+| **Mark** | Add a note to the recording |
+| **Tare** | Zero the load cell (`LOAD_CELL_TARE`) |
+
+## PA test
+
+![PA test](images/ui-test.png)
+
+| Area | Contents |
+|---|---|
+| Step bar | Reference, Upper limit, Estimate, Refine, Result. The current step is highlighted during a test |
+| Live load cell | The pulses as they are extruded |
+| Search | Every value tested so far, as on the result page |
+| Filament | Name stored with the run |
+| PA max | First upper value for this test |
+| Last result | The latest test with its `SET_PRESSURE_ADVANCE` command |
+| Summary | Expected PA values, duration, filament and fast pulse |
+| Requires | Temperature, homing and Z checked before the test |
+
+![Step bar](images/ui-test-steps.png)
+
+![Summary](images/ui-test-summary.png)
+
+The summary turns red when a value cannot work on this printer, for example a fast flow above
+`max_extrude_only_velocity`. **Start test** is refused until it is fixed. All other values are in
+**Settings → Test defaults**.
+
+## History
+
+![History](images/ui-history.png)
+
+Every run with its result. **All / Tests / Recordings** filters the list; the search field matches name,
+filament and notes. **Import run** loads a `.palc.json` file.
+
+Open a test run for its result and analysis. Each part is explained in [Reading a result](Reading-a-result).
+
+![All PA values](images/ui-thumbs.png)
+
+Click a value to open its full trace:
+
+![Trace viewer](images/ui-viewer.png)
+
+| Control | Action |
+|---|---|
+| Full trace / Edges | The whole recording, or every edge overlaid |
+| Export CSV | Samples of this PA value as CSV |
+| Teal / amber bands | Slow / fast phases |
+
+![Run actions](images/ui-run-actions.png)
+
+| Control | Action |
+|---|---|
+| Pick | Your own PA choice, shown in the list |
+| Name, Notes | Saved with **Save** |
+| First pulse | Skip or Use, then **Re-analyse** |
+| Export run | Download as `.palc.json` |
+| Delete run | Remove from the printer |
+
+## Compare
+
+Press **+** on PA values in History to add them here. Values from different runs can be mixed.
+
+![Compare, rising](images/ui-compare.png)
+
+| Control | Shows |
+|---|---|
+| Edge response | Average of all edges, scaled 0 to 1 |
+| Rising / Falling | Speed-up or slow-down edges |
+| Raw trace | The recordings overlaid, aligned at the segment start |
+| Clear | Remove all |
+
+The table lists the 10 to 90 % time, the overshoot (rising) or dip (falling), the signal to noise ratio and the
+number of edges for each curve.
+
+![Compare, falling](images/ui-compare-falling.png)
+
+In Run 7 the falling edges show the effect PIRO-EDGE measures: at PA 0.1 the force goes 12 % past its final
+level before settling (the dip), at 0.0885 it settles without overshooting, at 0.078 it is still lagging.
+
+![Compare, raw](images/ui-compare-raw.png)
+
+## Settings
+
+![Settings](images/ui-settings.png)
+
+| Section | Contents | Stored |
+|---|---|---|
+| Appearance | Theme, custom themes | Theme per browser; custom themes on the printer |
+| Test defaults | Pulses, prime, search limits, max filament, PA max | `pa_loadcell.cfg` |
+| Positions | Test and park position | `pa_loadcell.cfg` |
+| Graphs | Command line colour | Per browser |
+| Safety | `min_temp`, `required_z`, `z_tolerance`, `sample_timeout` | Read only |
+
+![Test defaults](images/ui-settings-defaults.png)
+
+**Save** writes changed values to `[pa_loadcell]`. Comments and other sections are kept; the previous file is
+saved as `pa_loadcell.cfg.bak-pa_loadcell-ui`. Values are validated first and saving is blocked during a test.
+The next test uses the new values without a restart. **Reset** discards unsaved edits.
+
+![Positions](images/ui-settings-positions.png)
+
+![Safety](images/ui-settings-safety.png)
+
+## Phone
+
+<img src="images/ui-phone.png" alt="Phone" width="320">
+
+The page works at phone width. In the RatOS and Cat themes the tab row scrolls sideways.

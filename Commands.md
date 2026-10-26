@@ -1,0 +1,93 @@
+# Commands
+
+## PA_LOADCELL_TEST
+
+```
+PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLES=<count>]
+  [FAST_FLOW=<mm³/s>] [FAST_TIME=<s>] [SLOW_FLOW=<mm³/s>] [SLOW_TIME=<s>]
+  [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
+  [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
+  [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
+```
+
+Runs the PIRO-EDGE test. Omitted parameters come from `[pa_loadcell]`
+(see [Configuration](Configuration)). **Start test** on the page sends this command.
+
+Before starting, the test checks:
+
+| Check | Message if it fails |
+|---|---|
+| Load cell found | `Load cell not found. Check load_cell: in [pa_loadcell]` |
+| All axes homed | `Must home all axes first` |
+| Z at `required_z` ± `z_tolerance` | `Z must be at required_z 20.0 mm (now 5.00 mm)` |
+| Extruder at `min_temp` or above | `Extruder 190 °C below min_temp 200 °C` |
+| Filament within `max_filament` | `Test needs up to 420 mm of filament, MAX_FILAMENT is 400 mm. …` |
+| Fast flow and PA push within `max_extrude_only_velocity` | `PA_MAX 0.100 needs a 60 mm/s charge move, …` |
+| Positions inside the axis limits | `Test position outside axis limits` |
+
+During the test Klipper's pressure advance is set to 0 and restored afterwards. The nozzle moves to the test
+position, primes, runs the search and parks. Progress is printed to the console. Run 7:
+
+```
+PIRO-EDGE: reference PA 0
+PIRO-EDGE: PA 0.0000 reference: no dip (dip +9%, limit 3%)
+PIRO-EDGE: PA 0.1000 upper: too high (dip -11%, limit 3%)
+PIRO-EDGE: estimate 0.0850
+PIRO-EDGE: PA 0.0935 bracket: too high (dip -5%, limit 3%)
+PIRO-EDGE: PA 0.0765 bracket: no dip (dip +2%, limit 3%)
+PIRO-EDGE: estimate 0.0867
+PIRO-EDGE: PA 0.0780 bracket: no dip (dip +2%, limit 3%)
+PIRO-EDGE: estimate 0.0867
+PIRO-EDGE: PA 0.0885 refine: no dip (dip +0%, limit 3%)
+PIRO-EDGE: PA 0.0878 +- 0.0007 (good)
+Run 7 complete: 6 PA values, PIRO-EDGE PA 0.0878 +- 0.0007 (good)
+```
+
+Apply the result:
+
+```
+SET_PRESSURE_ADVANCE ADVANCE=0.0878
+```
+
+To keep it, set `pressure_advance: 0.0878` in `[extruder]`, or put the command in the filament's start G-code.
+
+**Cancel test** on the page stops after the current pulse. The partial run is saved.
+
+### Examples
+
+```
+PA_LOADCELL_TEST FILAMENT="PETG black"
+PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
+PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
+```
+
+## PA_LOADCELL_DIAG
+
+```
+PA_LOADCELL_DIAG
+```
+
+Reads the load cell for 3 s and reports, for example:
+
+```
+samples: 962 in 3 s (321/s), unit: g
+newest sample is 0.412 s behind the estimated print_time (expected 0.1 to 1.0 s: ...)
+```
+
+| Result | Meaning |
+|---|---|
+| About 320 samples/s | HX717 streaming normally |
+| Delay 0.1 to 1.0 s | Timestamps usable |
+| Negative delay or several seconds | Timestamps not usable; the test cannot line up pulses |
+| `No samples in 3 s` | Load cell not streaming; check wiring and Klipper state |
+| `unit: counts` | Load cell not calibrated; run `LOAD_CELL_CALIBRATE` |
+
+Run it once after installing and after hardware changes.
+
+## Related Klipper commands
+
+| Command | Use |
+|---|---|
+| `LOAD_CELL_CALIBRATE` | Calibrate the load cell to grams |
+| `LOAD_CELL_TARE` | Zero the load cell (the **Tare** button) |
+| `SET_PRESSURE_ADVANCE ADVANCE=<value>` | Apply the result |

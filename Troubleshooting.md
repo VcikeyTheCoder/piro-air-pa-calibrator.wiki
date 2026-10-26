@@ -1,0 +1,50 @@
+# Troubleshooting
+
+## Install and page
+
+| Problem | Fix |
+|---|---|
+| No **Load Cell** in the sidebar | Refresh Mainsail with Ctrl+F5 |
+| Page shows "Moonraker disconnected" | Check Moonraker is running; the page reconnects by itself |
+| Unknown config section `pa_loadcell` | Run `bash install.sh` again, then restart Klipper |
+| `Klipper extras folder not found` | Set `KLIPPER_DIR`, see [Installation](Installation#options) |
+| Values in counts, not grams | Run `LOAD_CELL_CALIBRATE`, then **Tare** |
+| Pushes show as negative force | Normal for some load cells. Use **Inverted** on the graphs; the analysis is not affected |
+
+## Before the test
+
+| Message | Fix |
+|---|---|
+| `Load cell not found. Check load_cell: in [pa_loadcell]` | Set `load_cell:` to your section name |
+| `Must home all axes first` | `G28` |
+| `Z must be at required_z …` | Move to `required_z` (default 20 mm) |
+| `Extruder … below min_temp …` | Heat the nozzle |
+| `Test needs up to … mm of filament, MAX_FILAMENT is …` | Lower `cycles`, `fast_time` or `fast_flow`, or raise `max_filament` |
+| `… needs … mm/s, above max_extrude_only_velocity …` | Lower `fast_flow` or `pa_max` |
+| `… position outside axis limits` | Fix `test_x/test_y` or `park_x/park_y` |
+| `Test already running` | Wait or press **Cancel test** |
+
+## During the test
+
+| Message | Cause | Fix |
+|---|---|---|
+| `No pressure step at PA …` | No force change between fast and slow | Filament loaded? Nozzle hot? Extruder gears gripping? |
+| `No dip up to PA …` | Even `pa_limit` does not overshoot | Check for slip or a partial clog. Soft filament: raise `pa_limit` |
+| `Load cell data timed out` | Samples stopped arriving | Run `PA_LOADCELL_DIAG`; check wiring |
+| `Stopped at MAX_FILAMENT …` | Search needed more values than planned | Raise `max_filament` |
+| `search limit reached (14 PA values)` | Noisy dips kept the search going | See the warnings; check the pulse trace |
+
+## Results
+
+| What you see | Fix |
+|---|---|
+| Grade *poor* | Read the warnings. Raise `cycles` or `fast_flow` |
+| Weak signal | Raise `fast_flow`; check the load cell mounting |
+| Baseline drift | Let the hotend settle for a minute; tighten the load cell |
+| Different results for the same filament | Compare in [Compare](Using-the-page#compare). Changes of more than the ± usually mean a temperature or hardware change |
+| Result close to 0 | See [Limits](How-PIRO-EDGE-works#limits) |
+
+## Asking for help
+
+Export the run (**Export run** in History) and attach the `.palc.json` file. Include the output of
+`PA_LOADCELL_DIAG` and the `[pa_loadcell]` section.
