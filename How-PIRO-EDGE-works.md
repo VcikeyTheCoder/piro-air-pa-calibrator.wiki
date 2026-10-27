@@ -15,6 +15,7 @@ a push points up.
 - [The search](#the-search)
 - [The edge](#the-edge)
 - [Smooth time correction](#smooth-time-correction)
+- [Klipper smoothing method](#klipper-smoothing-method)
 - [Speed-up check](#speed-up-check)
 - [Uncertainty and grade](#uncertainty-and-grade)
 - [How a value travels through the analysis](#how-a-value-travels-through-the-analysis)
@@ -165,7 +166,7 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 | 4. Refine | If the open range is wider than 0.003: measure at 2/3, then 1/3 of it |
 | 5. Confirm | The edge fit needs two dipping values near the edge. If there is only one, measure one more above it |
 | 6. Repeat | Values whose dip is within ±50 % of the limit are measured again (up to two) and pooled |
-| 7. Close | Make sure a clean value sits close below the edge |
+| 7. Close | Make sure a clean value sits close below the edge: within max(0.004, 10 % of the first dip). A clean value far below the edge lies on the flat part and would pull the fitted line low |
 
 Values are rounded to 0.0005 and never measured twice by accident (within 0.0012 counts as tested). The search
 stops after 14 PA values.
@@ -240,6 +241,25 @@ Test:       K_test = τ · x · coth(x),   x = (smooth_time / 2) / τ
 
 The plugin solves this for τ and reports K = τ. The uncertainty is scaled by K / K_test.
 
+Why the test needs a bigger number for the same nozzle: Klipper smooths the speed change and the pull-back
+together, the test drops the speed in one step and pulls back as one block.
+
+![What the extruder is told](images/fig-push-shapes.png)
+
+The dip starts at a slightly higher number with the test's push. The gap is what the correction removes:
+
+![Same nozzle, two ways to add PA](images/fig-same-nozzle.png)
+
+Checked against Klipper's own PA code (`kin_extruder.c`, compiled and driven with the test's moves) on a nozzle
+with a known delay: converting the test number gives exactly the delay, which is the value Klipper needs.
+
+| Smooth time | Nozzle delay | Test push, raw | Converted | Klipper smoothing method |
+|---|---|---|---|---|
+| 25 ms | 0.0300 | 0.0317 | 0.0300 | 0.0300 |
+| 25 ms | 0.0878 | 0.0884 | 0.0878 | 0.0878 |
+| 40 ms | 0.0300 | 0.0343 | 0.0300 | 0.0300 |
+| 40 ms | 0.0878 | 0.0893 | 0.0878 | 0.0878 |
+
 ![Smooth time](images/fig-smooth.png)
 
 | | Run 7 |
@@ -252,6 +272,44 @@ The plugin solves this for τ and reports K = τ. The uncertainty is scaled by K
 | Uncertainty | 0.00075 × 0.993 = **0.0007** |
 
 The correction is small at typical values and grows at low PA and long smooth times.
+
+## Klipper smoothing method
+
+`pa_method: klipper` (Settings → Test defaults → **Klipper smoothing: On**) lets Klipper's own pressure advance
+and smoothing act, so the result needs no conversion. Use it to compare the two methods on your printer.
+
+Klipper only applies PA to moves with X/Y motion. The nozzle therefore runs back and forth on a short line along
+`move_axis`, centred on the test position:
+
+| | Default (1.75 mm filament) |
+|---|---|
+| Filament per mm of line | constant, 85 % of `max_extrude_cross_section` (capped at the 0.4 mm nozzle default): 0.226 mm |
+| Fast / slow | toolhead speed 22.1 / 3.3 mm/s → 12 / 1.8 mm³/s |
+| Line | 16.5 mm: 13.2 mm fast, 3.3 mm slow |
+| PA | `SET_PRESSURE_ADVANCE ADVANCE=<value>` before each PA value |
+| Speed change | at `test_accel` (5000, capped at `max_accel`) with `MINIMUM_CRUISE_RATIO=0`: a 4 ms ramp |
+| Turn of the line | inside the slow leg, 0.4 s after the slow-down: after the dip window, before the slow level is measured |
+
+The filament per mm stays constant because Klipper slows the toolhead when it changes (`instantaneous_corner_velocity`).
+Fast and slow come from the toolhead speed, as in a print.
+
+Move times are calculated from the planned trapezoids; the queue is not flushed during a train. Checked against
+Klipper's planner (`toolhead.py` lookahead): the times agree within 0.002 ms at 1500 to 5000 mm/s².
+
+Before the first PA value one empty pass checks the load cell noise while moving. Above 2× the still noise the
+console shows a warning.
+
+Acceleration, cruise ratio, PA and smooth time are restored after the test.
+
+The rest is the same: pulses, search, dip measurement, edge and grade. Simulated with the same nozzle, both methods
+agree:
+
+| Smooth time | Test push (converted) | Klipper smoothing |
+|---|---|---|
+| 25 ms | 0.0450 | 0.0448 |
+| 40 ms | 0.0451 | 0.0448 |
+
+True value 0.045, mean of 5 runs each.
 
 ## Speed-up check
 

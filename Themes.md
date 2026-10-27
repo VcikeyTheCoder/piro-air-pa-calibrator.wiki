@@ -12,6 +12,7 @@ Themes change colours and layout only. Every feature works the same in each one.
 | **Fluidd** | Icon rail, like Fluidd | Dark |
 | **RatOS** | Zinc and lime, numbered steps, tabs in the header | Dark |
 | **Cat** | Catppuccin colours, rounded, a cat on the result | Mocha (dark), Latte (light) |
+| **Terminal** | tmux bar, run tree, LazyVim-style dashboard, pixel numbers, status line, Terminus font with glow | Dark (crimson) |
 
 ### PIRO
 
@@ -39,6 +40,36 @@ Themes change colours and layout only. Every feature works the same in each one.
 
 In the Cat theme the grades read *good kitty*, *okay* and *try again*.
 
+### Terminal
+
+![Terminal](images/theme-terminal.png)
+
+![Terminal, History](images/theme-terminal-history.png)
+
+Built like a tmux + Neovim screen:
+
+| Part | Contents |
+|---|---|
+| Top bar | Tabs as tmux windows (`1:live 2:pa test …`), clock, printer status |
+| Tree | `~/printer_data/pa_loadcell`: runs with their result (✗ = failed), recordings, themes, config. Click a run to open it |
+| Dashboard | Pixel **PIRO-EDGE** logo, menu with keys, last result |
+| Windows | Thin borders with the title in the border |
+| Results | PA shown in large pixel digits |
+| Status line | Mode (IDLE, TESTING, HISTORY …), current path, flows, smooth time, last result |
+
+Keys (outside text fields):
+
+| Key | Action |
+|---|---|
+| `1` – `5` | Live, PA test, History, Compare, Settings |
+| `s` | Start test (asks to confirm) |
+| `l` `h` `c` `,` | Live, History, Compare, Settings |
+| `t` | Tare (asks to confirm) |
+| `q` | Back to Mainsail |
+
+The font is **Terminus** ("Terminus (TTF)" or "Terminess Nerd Font"), then Departure Mono, then any monospace font.
+Install Terminus on the computer that opens the page for the full look. The tree is hidden on narrow screens.
+
 ## Choosing a theme by URL
 
 ```
@@ -46,7 +77,7 @@ http://<printer>/loadcell/?theme=mainsail
 http://<printer>/loadcell/?theme=cat&mode=light
 ```
 
-`theme`: `piro`, `mainsail`, `fluidd`, `ratos`, `cat` or a custom theme id. `mode`: `dark` or `light`.
+`theme`: `piro`, `mainsail`, `fluidd`, `ratos`, `cat`, `terminal` or a custom theme id. `mode`: `dark` or `light`.
 
 ## Custom themes
 
@@ -84,7 +115,7 @@ directly; they appear after a page reload.
 | `version` | 1 |
 | `name` | Shown on the card, max 40 characters. The id is made from it |
 | `author` | Optional |
-| `base` | Layout: `piro`, `mainsail`, `fluidd`, `ratos`, `cat` |
+| `base` | Layout: `piro`, `mainsail`, `fluidd`, `ratos`, `cat`, `terminal` |
 | `mode` | `dark` or `light` |
 | `tokens` | Colours to change. Missing tokens come from the base |
 

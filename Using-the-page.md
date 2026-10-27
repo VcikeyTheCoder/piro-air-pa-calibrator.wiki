@@ -121,7 +121,7 @@ level before settling (the dip), at 0.0885 it settles without overshooting, at 0
 | Section | Contents | Stored |
 |---|---|---|
 | Appearance | Theme, custom themes | Theme per browser; custom themes on the printer |
-| Test defaults | Pulses, prime, search limits, max filament, PA max | `pa_loadcell.cfg` |
+| Test defaults | Pulses, prime, search limits, method, max filament, PA max | `pa_loadcell.cfg` |
 | Positions | Test and park position | `pa_loadcell.cfg` |
 | Graphs | Command line colour | Per browser |
 | Safety | `min_temp`, `required_z`, `z_tolerance`, `sample_timeout` | Read only |
@@ -132,12 +132,18 @@ level before settling (the dip), at 0.0885 it settles without overshooting, at 0
 saved as `pa_loadcell.cfg.bak-pa_loadcell-ui`. Values are validated first and saving is blocked during a test.
 The next test uses the new values without a restart. **Reset** discards unsaved edits.
 
+**Method → Klipper smoothing**: Off runs the test push (no motion). On runs Klipper's own PA on a short line; the
+line length, speeds and line thickness are shown below the fields. History shows the method of each run next to
+the smooth time.
+
+![Method](images/ui-settings-method.png)
+
 ![Positions](images/ui-settings-positions.png)
 
 ![Safety](images/ui-settings-safety.png)
 
 ## Phone
 
-<img src="images/ui-phone.png" alt="Phone" width="320">
+<img src="I/ui-phone.png" alt="Phone" width="320">
 
-The page works at phone width. In the RatOS and Cat themes the tab row scrolls sideways.
+The page works at phone width. In the RatOS, Cat and Terminal themes the tab row scrolls sideways.

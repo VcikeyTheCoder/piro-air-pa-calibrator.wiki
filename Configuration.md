@@ -30,6 +30,19 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 ![Pulse diagram in Settings](images/ui-settings-defaults.png)
 
+## Method
+
+| Option | Default | Edit | Description |
+|---|---|---|---|
+| `pa_method` | push | page, run (`PA_METHOD`) | `push`: extrude-only, the test adds the PA push, result converted to Klipper's value. `klipper`: Klipper's own PA on a short line, no conversion |
+| `move_axis` | Y | page, run | Line axis for the klipper method |
+| `test_accel` | 5000 | page, run | Toolhead accel for the klipper method, mm/s². Capped at `max_accel` |
+| `smooth_time` | 0 | page, run | 0 uses the extruder's `pressure_advance_smooth_time`; 0.01 to 0.1 s sets it for this test only |
+
+![Method settings](images/ui-settings-method.png)
+
+See [Klipper smoothing method](How-PIRO-EDGE-works#klipper-smoothing-method).
+
 ## Positions
 
 | Option | Default | Edit | Description |

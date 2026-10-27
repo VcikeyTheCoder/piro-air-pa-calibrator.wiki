@@ -22,6 +22,8 @@
 | `Test needs up to … mm of filament, MAX_FILAMENT is …` | Lower `cycles`, `fast_time` or `fast_flow`, or raise `max_filament` |
 | `… needs … mm/s, above max_extrude_only_velocity …` | Lower `fast_flow` or `pa_max` |
 | `… position outside axis limits` | Fix `test_x/test_y` or `park_x/park_y` |
+| `Klipper method needs … mm/s toolhead speed, above max_velocity …` | Lower `fast_flow`, or use the push method |
+| `Klipper method line (… mm along …) does not fit around the test position` | Move `test_x/test_y` away from the edge, or change `move_axis` |
 | `Test already running` | Wait or press **Cancel test** |
 
 ## During the test
@@ -33,6 +35,7 @@
 | `Load cell data timed out` | Samples stopped arriving | Run `PA_LOADCELL_DIAG`; check wiring |
 | `Stopped at MAX_FILAMENT …` | Search needed more values than planned | Raise `max_filament` |
 | `search limit reached (14 PA values)` | Noisy dips kept the search going | See the warnings; check the pulse trace |
+| `load cell noise while moving is …x the still noise` | Klipper method: frame or belt vibration reaches the load cell | Lower `test_accel`, try the other `move_axis`, or use the push method |
 
 ## Results
 

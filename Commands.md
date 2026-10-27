@@ -8,6 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
+  [PA_METHOD=push|klipper] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
 ```
 
 Runs the PIRO-EDGE test. Omitted parameters come from `[pa_loadcell]`
@@ -25,7 +26,8 @@ Before starting, the test checks:
 | Fast flow and PA push within `max_extrude_only_velocity` | `PA_MAX 0.100 needs a 60 mm/s charge move, …` |
 | Positions inside the axis limits | `Test position outside axis limits` |
 
-During the test Klipper's pressure advance is set to 0 and restored afterwards. The nozzle moves to the test
+During the test Klipper's pressure advance is set to 0 (push method) or to each tested value (klipper method),
+and restored afterwards. The nozzle moves to the test
 position, primes, runs the search and parks. Progress is printed to the console. Run 7:
 
 ```
@@ -59,6 +61,8 @@ To keep it, set `pressure_advance: 0.0878` in `[extruder]`, or put the command i
 PA_LOADCELL_TEST FILAMENT="PETG black"
 PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
+PA_LOADCELL_TEST PA_METHOD=klipper
+PA_LOADCELL_TEST PA_METHOD=klipper SMOOTH_TIME=0.04
 ```
 
 ## PA_LOADCELL_DIAG
