@@ -17,6 +17,7 @@ runs: **Run 7, Fibreel red PLA at 220 °C**, result **0.0878 ± 0.0007 (good)**.
 | [Commands](Commands) | `PA_LOADCELL_TEST`, `PA_LOADCELL_DIAG` |
 | [Using the page](Using-the-page) | Live, PA test, History, Compare, Settings |
 | [Reading a result](Reading-a-result) | What each number and graph on a result means |
+| [Auto PA before every print](Auto-PA) | Measure and set PA at the slicer's outer wall flow when a print starts |
 | [How PIRO-EDGE works](How-PIRO-EDGE-works) | The pulses, the measurement, the search and the maths, step by step |
 | [Themes](Themes) | Built-in themes and custom theme files |
 | [Data and files](Data-and-files) | Run storage, export format, webhooks |

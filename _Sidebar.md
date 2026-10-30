@@ -10,6 +10,7 @@
 
 - [Using the page](Using-the-page)
 - [Reading a result](Reading-a-result)
+- [Auto PA before every print](Auto-PA)
 - [Themes](Themes)
 
 **Inside**

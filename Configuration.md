@@ -43,6 +43,15 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 See [Klipper smoothing method](How-PIRO-EDGE-works#klipper-smoothing-method).
 
+## Auto PA
+
+| Option | Default | Edit | Description |
+|---|---|---|---|
+| `fail_pa` | 0.02 | file, run (`FAIL_PA`) | Set by `APPLY=1` when there is no usable result |
+| `reuse_hours` | 0 | file, run (`REUSE_HOURS`) | `APPLY=1`: reuse a matching recent auto result, 0 = always test |
+
+`PA_AUTO` passes its own values from `pa_auto.cfg`. See [Auto PA before every print](Auto-PA).
+
 ## Positions
 
 | Option | Default | Edit | Description |

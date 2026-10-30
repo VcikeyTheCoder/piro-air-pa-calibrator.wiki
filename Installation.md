@@ -22,6 +22,7 @@ The installer:
 |---|---|
 | Links the Klipper module | `~/klipper/klippy/extras/pa_loadcell` |
 | Installs the config | `~/printer_data/config/pa_loadcell.cfg`, `[include pa_loadcell.cfg]` in `printer.cfg` |
+| Installs the auto PA macro | `~/printer_data/config/pa_auto.cfg` (only when missing, never overwritten), `[include pa_auto.cfg]` |
 | Detects the load cell | sets `load_cell:` to your `[load_cell]` / `[load_cell_probe]` section |
 | Adds the page | **Load Cell** in the Mainsail sidebar, nginx route `/loadcell/` |
 | Adds the update entry | Moonraker update manager (Machine page) |

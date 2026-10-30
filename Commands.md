@@ -9,6 +9,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
   [PA_METHOD=push|klipper] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```
 
 Runs the PIRO-EDGE test. Omitted parameters come from `[pa_loadcell]`
@@ -55,6 +56,17 @@ To keep it, set `pressure_advance: 0.0878` in `[extruder]`, or put the command i
 
 **Cancel test** on the page stops after the current pulse. The partial run is saved.
 
+### Auto PA options
+
+Used by `PA_AUTO` before a print, see [Auto PA before every print](Auto-PA).
+
+| Option | Default | |
+|---|---|---|
+| `APPLY` | 0 | 1 = set the result as Klipper's PA. A poor result, an error or a cancel sets `FAIL_PA`. Never raises an error, so a print start goes on |
+| `FAIL_PA` | `fail_pa` (0.02) | Value set when there is no usable result |
+| `REUSE_HOURS` | `reuse_hours` (0) | With `APPLY=1`: reuse the last auto run when it is this recent and has the same filament, target temperature (±2 °C), fast flow (±5 %), method and smooth time. 0 = always test |
+| `RESTRICT` | 1 | 0 = run where the nozzle is: no Z check, no move to the test or park position. Only the temperature and homing checks remain. The klipper method's line is moved inside the axis limits |
+
 ### Examples
 
 ```
@@ -63,6 +75,7 @@ PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
 PA_LOADCELL_TEST PA_METHOD=klipper
 PA_LOADCELL_TEST PA_METHOD=klipper SMOOTH_TIME=0.04
+PA_LOADCELL_TEST RESTRICT=0 APPLY=1 FAST_FLOW=14.7 FILAMENT="Fibreel red PLA" REUSE_HOURS=1
 ```
 
 ## PA_LOADCELL_DIAG
