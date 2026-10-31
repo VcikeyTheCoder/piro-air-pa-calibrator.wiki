@@ -5,6 +5,11 @@ reasoning behind each step see [How PIRO-EDGE works](How-PIRO-EDGE-works).
 
 ## Result
 
+![Result card](images/ui-answer-fit.png)
+
+The label after *Pressure advance* says which rule gave the number: **PIRO-FIT** (default) or **PIRO-EDGE**. The
+other rule's value is shown under the number.
+
 ![Result](images/ui-result.png)
 
 | Item | Run 7 | Meaning |
@@ -63,8 +68,23 @@ Run 7 has no warnings.
 | Estimate | 0.0850 | First estimate from the depth of that dip |
 | Refine | 0.0935 dip, 0.0765 clean, 0.078 clean, 0.0885 clean | Values tested around the estimate |
 | Edge | Clean 0.0885, dip 0.0935. Line fit (3 values): 0.0884 | Where the dip reaches zero |
-| Smooth time correction | 0.0884 → 0.0878 | Conversion to Klipper's smoothed PA |
+| Square-wave fit | (new runs) | PIRO-FIT: where the shape error is lowest, see below |
 | Rise check | No overshoot in range | The speed-up edge gives no second estimate |
+
+## Shape error vs PA
+
+![Shape error](images/ui-fig-fit.png)
+
+Each dot is one PA value: how far its response is from a perfect square wave (rms, % of the step). The grey curve
+is the parabola through the dots; the amber line is its lowest point, the PIRO-FIT result. The teal dashed line is
+the no-overshoot edge. A clear U with dots on both sides of the minimum is a trustworthy fit.
+
+## Step shape
+
+![Step shape](images/ui-fig-shape.png)
+
+The speed-up (amber) and slow-down (teal) of the tested value nearest the result, all pulses overlaid, against the
+perfect square wave (dotted). A small overshoot right after the change is expected with PIRO-FIT.
 
 ## Search path
 

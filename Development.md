@@ -46,6 +46,6 @@ sys.path.insert(0, 'klipper')
 from pa_loadcell import analysis
 
 run = json.load(open('Run_7.palc.json'))
-res = analysis.piro_pick(run['meta']['segments'], run['meta']['smooth_time'])
-print(res['pa'], res['unc'], res['grade'])      # 0.0878 0.0007 good
+res = analysis.run_result(run['meta']['segments'], 'edge')     # or 'fit'
+print(res['pa'], res['unc'], res['grade'])      # 0.0884 0.0008 good
 ```

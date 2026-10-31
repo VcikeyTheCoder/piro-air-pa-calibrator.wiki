@@ -71,8 +71,8 @@ Then PRINT_START goes on (heat for print, purge line).
 
 | `method` | During the test |
 |---|---|
-| `push` (default) | The nozzle stays still. Klipper's PA is held at 0; the test adds the PA push itself. Result converted to Klipper's value |
-| `klipper` | Klipper's own PA on a back-and-forth line that **starts at the PA location** and runs `line_length` along `line_axis` in `line_dir`. Acceleration: the slicer's outer wall acceleration (capped at `max_accel`) |
+| `klipper` (default) | Klipper's own PA on a back-and-forth line that **starts at the PA location** and runs `line_length` along `line_axis` in `line_dir`. Acceleration: the slicer's outer wall acceleration (capped at `max_accel`) |
+| `push` | The nozzle stays still. Klipper's PA is held at 0; the test adds the PA push itself |
 
 With `klipper` the nozzle travels the whole line while extruding: point `line_dir` so the line stays over the
 bucket. The filament per mm follows from the length (30 mm: 0.30 mm² line, 40 / 6 mm/s at 12 / 1.8 mm³/s).
@@ -102,7 +102,8 @@ After editing, `FIRMWARE_RESTART`.
 | | `pos_y` | 220 | mm |
 | | `pos_z` | 15 | mm |
 | | `travel_speed` | 200 | mm/s |
-| `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
+| `PA_AUTO_RUN` | `method` | klipper | `klipper` or `push` |
+| | `mode` | fit | `fit` or `edge` |
 | | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
 | | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
 | | `line_axis` | Y | klipper method: X or Y |

@@ -30,11 +30,17 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 ![Pulse diagram in Settings](images/ui-settings-defaults.png)
 
-## Method
+## Mode and method
+
+Two independent choices:
+
+- **Mode** is the algorithm that judges the force curve.
+- **Method** is how each PA value is applied to the extruder.
 
 | Option | Default | Edit | Description |
 |---|---|---|---|
-| `pa_method` | push | page, run (`PA_METHOD`) | `push`: extrude-only, the test adds the PA push, result converted to Klipper's value. `klipper`: Klipper's own PA on a short line, no conversion |
+| `mode` | fit | page, run (`MODE`) | `fit`: PIRO-FIT, the PA closest to a square-wave response. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down |
+| `method` | klipper | page, run (`METHOD`) | `klipper`: Klipper's own PA and smoothing on a short back-and-forth XY line. `push`: pulses with no XY motion, Klipper's PA held at 0, the test adds the PA push |
 | `move_axis` | Y | page, run | Line axis for the klipper method |
 | `test_accel` | 5000 | page, run | Toolhead accel for the klipper method, mm/s². Capped at `max_accel` |
 | `line_length` | 0 | page, run | Klipper method line length, mm. 0 = automatic (85 % of `max_extrude_cross_section`, about 16.5 mm); a length sets the filament per mm instead |
@@ -43,7 +49,10 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 ![Method settings](images/ui-settings-method.png)
 
-See [Klipper smoothing method](How-PIRO-EDGE-works#klipper-smoothing-method).
+See [PIRO-FIT](How-PIRO-EDGE-works#piro-fit) and [Klipper method](How-PIRO-EDGE-works#klipper-method).
+
+Older files with `pa_method:` or `pick:` are renamed by `install.sh`; the command parameters `PA_METHOD` and
+`PICK` still work.
 
 ## Auto PA
 

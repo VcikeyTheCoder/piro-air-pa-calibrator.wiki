@@ -14,8 +14,9 @@ a push points up.
 - [Clean or dip](#clean-or-dip)
 - [The search](#the-search)
 - [The edge](#the-edge)
-- [Smooth time correction](#smooth-time-correction)
-- [Klipper smoothing method](#klipper-smoothing-method)
+- [PIRO-FIT](#piro-fit)
+- [Smooth time (no conversion)](#smooth-time-no-conversion)
+- [Klipper method](#klipper-method)
 - [Speed-up check](#speed-up-check)
 - [Uncertainty and grade](#uncertainty-and-grade)
 - [How a value travels through the analysis](#how-a-value-travels-through-the-analysis)
@@ -78,7 +79,7 @@ smooth time and centred on the speed change.
 | Push speed | 18 mm/s (must stay under `max_extrude_only_velocity`) |
 
 The push is spread over a window, while Klipper smooths both the speed step and the PA term. This needs a slightly
-higher PA for the same effect; the [smooth time correction](#smooth-time-correction) converts the result.
+higher PA for the same effect, see [Smooth time](#smooth-time-no-conversion).
 
 ## Measuring one pulse
 
@@ -167,6 +168,7 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 | 5. Confirm | The edge fit needs two dipping values near the edge. If there is only one, measure one more above it |
 | 6. Repeat | Values whose dip is within ±50 % of the limit are measured again (up to two) and pooled |
 | 7. Close | Make sure a clean value sits close below the edge: within max(0.004, 10 % of the first dip). A clean value far below the edge lies on the flat part and would pull the fitted line low |
+| 8. Fit | `mode: fit` only: up to two more values so the PIRO-FIT minimum has a tested value on both sides within 0.015 |
 
 Values are rounded to 0.0005 and never measured twice by accident (within 0.0012 counts as tested). The search
 stops after 14 PA values.
@@ -229,7 +231,66 @@ var(edge) = (var(a) + edge² · var(b) + 2 · edge · cov(a, b)) / b²
 | Range | edge kept between last clean − gap and first dip | inside |
 | **Result** | | **± 0.00075** |
 
-## Smooth time correction
+## PIRO-FIT
+
+PIRO-FIT is the default mode (`mode: fit`). PIRO-EDGE answers "where does the dip start"; PIRO-FIT answers
+"which PA makes the response closest to a perfect square wave". It accepts a little overshoot when that removes
+more lag than it adds.
+
+**Shape error.** For every pulse, the settled fast level and the settled slow levels before and after it are taken
+from the pulse itself (so slow drift cancels). After the speed-up the force should sit at the fast level, after the
+slow-down at the new slow level. The difference, as a fraction of the step, is squared and averaged over 350 ms
+after each change. Scoring starts at half the smooth time + 5 ms: inside the smoothing window the speed is still
+changing and no PA can make it square.
+
+| PA | Shape error comes from |
+|---|---|
+| too low | lag: the force arrives late after the speed-up and keeps flowing after the slow-down |
+| right | a small, short over- and undershoot balanced against a small slow tail |
+| too high | overshoot after the speed-up, a dip after the slow-down |
+
+**Parabola.** The force responds linearly to PA, so the mean square error is exactly a parabola in PA. A parabola
+is fitted through every tested PA value (PA 0 left out when three or more others exist) and its lowest point is the
+result. One noisy value does not move it much: all values share the fit.
+
+**Search.** After the edge is found, up to two more values are tested so the minimum has a tested value on both
+sides within 0.015 (stage *fit* in the search path).
+
+**Uncertainty.** Jackknife: the fit is repeated with each PA value left out once, and the spread of those minima
+gives the ±. Grade limits are the same as for the edge.
+
+**No result** when the parabola has no minimum, or when the minimum lies beyond the tested values; the
+analysis says which.
+
+Run 42 (240 °C, Klipper method, 30 mm line): edge 0.0596, PIRO-FIT 0.0625.
+
+![PIRO-FIT](images/fig-piro-fit.png)
+
+On a nozzle with one delay (simulation), PIRO-FIT gives exactly the delay with the Klipper method and sits next to
+the edge with the push. On real hotends it reads above the edge: they have a fast main delay and a slow tail, and
+the fit trades a little overshoot for less tail.
+
+| Run | Material | Method | PIRO-EDGE | PIRO-FIT |
+|---|---|---|---|---|
+| 13 | Fibreel red 230 °C | push | 0.0744 | 0.0818 |
+| 14 | Fibreel red 230 °C | Klipper | 0.0783 | 0.0808 |
+| 16 | Fibreel red 230 °C | Klipper | 0.0816 | 0.0832 |
+| 22 | second material | Klipper 2000 | 0.0733 | 0.0751 |
+| 23 | second material | Klipper 8000 | 0.0740 | 0.0774 |
+| 24 | second material | Klipper 3000 | 0.0745 | 0.0760 |
+| 42 | test 240 °C | Klipper | 0.0596 | 0.0625 |
+
+With PIRO-FIT the push and the Klipper method agree on the Fibreel (0.0818 between 0.0808 and 0.0832).
+
+`mode: edge` (Settings → Mode and method → **Mode**) makes PIRO-EDGE the result; the other value is always shown below the
+result. **Re-analyse** in History can switch an existing run. Runs made before PIRO-FIT keep the edge until
+re-analysed.
+
+## Smooth time (no conversion)
+
+Results are reported as measured. Earlier versions converted a push result to Klipper's smoothed PA with the
+formula below; with PIRO-FIT the push and the Klipper method agree without it, so it was removed. The section
+explains why a push edge reads slightly higher.
 
 The test's push is a block over the smooth time, added on top of an instant speed step. Klipper smooths the speed
 step and the PA term with the same window. For a nozzle that responds with a delay τ, the two optimum values are:
@@ -246,14 +307,14 @@ together, the test drops the speed in one step and pulls back as one block.
 
 ![What the extruder is told](images/fig-push-shapes.png)
 
-The dip starts at a slightly higher number with the test's push. The gap is what the correction removes:
+The dip starts at a slightly higher number with the test's push:
 
 ![Same nozzle, two ways to add PA](images/fig-same-nozzle.png)
 
 Checked against Klipper's own PA code (`kin_extruder.c`, compiled and driven with the test's moves) on a nozzle
-with a known delay: converting the test number gives exactly the delay, which is the value Klipper needs.
+with a known delay: the formula turns the push number into exactly the delay.
 
-| Smooth time | Nozzle delay | Test push, raw | Converted | Klipper smoothing method |
+| Smooth time | Nozzle delay | Test push, raw | Converted | Klipper method |
 |---|---|---|---|---|
 | 25 ms | 0.0300 | 0.0317 | 0.0300 | 0.0300 |
 | 25 ms | 0.0878 | 0.0884 | 0.0878 | 0.0878 |
@@ -271,12 +332,12 @@ with a known delay: converting the test number gives exactly the delay, which is
 | **Klipper PA** | 0.08839 / 1.0068 = **0.0878** |
 | Uncertainty | 0.00075 × 0.993 = **0.0007** |
 
-The correction is small at typical values and grows at low PA and long smooth times.
+The difference is small at typical values and grows at low PA and long smooth times.
 
-## Klipper smoothing method
+## Klipper method
 
-`pa_method: klipper` (Settings → Test defaults → **Klipper smoothing: On**) lets Klipper's own pressure advance
-and smoothing act, so the result needs no conversion. Use it to compare the two methods on your printer.
+`method: klipper` (the default; Settings → Mode and method → **Method**) lets Klipper's own pressure advance and
+smoothing act. `method: push` applies the PA with the test's own push and no XY motion.
 
 Klipper only applies PA to moves with X/Y motion. The nozzle therefore runs back and forth on a short line along
 `move_axis`, centred on the test position:
@@ -304,7 +365,7 @@ Acceleration, cruise ratio, PA and smooth time are restored after the test.
 The rest is the same: pulses, search, dip measurement, edge and grade. Simulated with the same nozzle, both methods
 agree:
 
-| Smooth time | Test push (converted) | Klipper smoothing |
+| Smooth time | Test push (with the old conversion) | Klipper method |
 |---|---|---|
 | 25 ms | 0.0450 | 0.0448 |
 | 40 ms | 0.0451 | 0.0448 |
@@ -351,7 +412,7 @@ Run 7: ± 0.00075 against a good limit of 0.0035, no warnings: **good**.
 | Verdict | −5.5 % beyond 3 % → dip |
 | Search | 6 values, open range 0.0885 – 0.0935 |
 | Fit | 3 values, line crosses 0 at 0.08839 ± 0.00075 |
-| Correction | × 0.993 → 0.0878 ± 0.0007 |
+| Result | PIRO-EDGE 0.0884 ± 0.0008 (Run 7 is from before PIRO-FIT; a new run adds the fit step) |
 | Grade | 0.0007 ≤ 0.0035, no warnings → good |
 
 Re-analysing a run (**Re-analyse** in History) repeats every step after the samples, using the stored recordings.
@@ -361,7 +422,7 @@ Importing a run re-analyses it with the installed version.
 
 | Limit | Effect |
 |---|---|
-| One delay model | The smooth time correction assumes the nozzle follows the extruder with one time constant |
+| Shape window | PIRO-FIT scores 350 ms after each speed change; much shorter fast or slow times shrink it |
 | Minimum PA | The test cannot resolve PA below half the smooth time (12.5 ms → 0.0125, 40 ms → 0.02). Results there read close to 0 |
 | Noise limit 3 % | Dips smaller than 3 % of the step never count |
 | Search budget | 14 PA values |
