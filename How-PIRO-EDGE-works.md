@@ -285,7 +285,7 @@ Klipper only applies PA to moves with X/Y motion. The nozzle therefore runs back
 |---|---|
 | Filament per mm of line | constant, 85 % of `max_extrude_cross_section` (capped at the 0.4 mm nozzle default): 0.226 mm |
 | Fast / slow | toolhead speed 22.1 / 3.3 mm/s → 12 / 1.8 mm³/s |
-| Line | 16.5 mm: 13.2 mm fast, 3.3 mm slow |
+| Line | 16.5 mm: 13.2 mm fast, 3.3 mm slow. `line_length` sets another length (the filament per mm follows), `line_dir` starts it at the test position instead of centring it |
 | PA | `SET_PRESSURE_ADVANCE ADVANCE=<value>` before each PA value |
 | Speed change | at `test_accel` (5000, capped at `max_accel`) with `MINIMUM_CRUISE_RATIO=0`: a 4 ms ramp |
 | Turn of the line | inside the slow leg, 0.4 s after the slow-down: after the dip window, before the slow level is measured |

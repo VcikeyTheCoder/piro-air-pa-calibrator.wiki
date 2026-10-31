@@ -37,6 +37,8 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 | `pa_method` | push | page, run (`PA_METHOD`) | `push`: extrude-only, the test adds the PA push, result converted to Klipper's value. `klipper`: Klipper's own PA on a short line, no conversion |
 | `move_axis` | Y | page, run | Line axis for the klipper method |
 | `test_accel` | 5000 | page, run | Toolhead accel for the klipper method, mm/s². Capped at `max_accel` |
+| `line_length` | 0 | page, run | Klipper method line length, mm. 0 = automatic (85 % of `max_extrude_cross_section`, about 16.5 mm); a length sets the filament per mm instead |
+| `line_dir` | 0 | page, run | 0 = line centred on the test position. 1 / -1 = starts at the test position and runs towards + / − |
 | `smooth_time` | 0 | page, run | 0 uses the extruder's `pressure_advance_smooth_time`; 0.01 to 0.1 s sets it for this test only |
 
 ![Method settings](images/ui-settings-method.png)

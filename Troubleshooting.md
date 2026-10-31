@@ -23,7 +23,8 @@
 | `… needs … mm/s, above max_extrude_only_velocity …` | Lower `fast_flow` or `pa_max` |
 | `… position outside axis limits` | Fix `test_x/test_y` or `park_x/park_y` |
 | `Klipper method needs … mm/s toolhead speed, above max_velocity …` | Lower `fast_flow`, or use the push method |
-| `Klipper method line (… mm along …) does not fit around the test position` | Move `test_x/test_y` away from the edge, or change `move_axis` |
+| `Klipper method line (… mm along …) does not fit around the test position` | Move `test_x/test_y` away from the edge, or change `move_axis` or `line_dir` |
+| `LINE_LENGTH … mm is too short: …` | Use at least the length in the message, or 0 for automatic |
 | `Test already running` | Wait or press **Cancel test** |
 
 ## During the test

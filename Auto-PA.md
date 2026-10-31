@@ -15,11 +15,11 @@ outer wall, and set the result as Klipper's PA. Nothing to copy.
 `install.sh` copies `pa_auto.cfg` to your config folder and adds `[include pa_auto.cfg]` to `printer.cfg`.
 Then two lines.
 
-**1. OrcaSlicer**, Printer settings → Machine G-code → Machine start G-code. Add four values to `print_start`
+**1. OrcaSlicer**, Printer settings → Machine G-code → Machine start G-code. Add five values to `print_start`
 (one line):
 
 ```
-print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature] CHAMBER=[chamber_temperature] PRINT_TEMP={nozzle_temperature[initial_extruder]} PA_ON={if enable_pressure_advance[initial_extruder]}1{else}0{endif} WALL_FLOW={outer_wall_volumetric_speed} FILAMENT="{filament_settings_id[initial_extruder]}"
+print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature] CHAMBER=[chamber_temperature] PRINT_TEMP={nozzle_temperature[initial_extruder]} PA_ON={if enable_pressure_advance[initial_extruder]}1{else}0{endif} WALL_FLOW={outer_wall_volumetric_speed} FILAMENT="{filament_settings_id[initial_extruder]}" OUTER_ACCEL={outer_wall_acceleration[initial_extruder]}
 ```
 
 | Value | From Orca |
@@ -28,6 +28,7 @@ print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature]
 | `PA_ON` | Filament → Pressure advance → Enable pressure advance |
 | `WALL_FLOW` | Outer wall speed × outer wall line width × layer height, capped at the filament's max volumetric speed (mm³/s) |
 | `FILAMENT` | Filament profile name |
+| `OUTER_ACCEL` | Outer wall acceleration (klipper method only) |
 
 **2. PRINT_START**, one line after the bed mesh:
 
@@ -43,39 +44,94 @@ print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature]
 
 Set `max_filament` in `pa_loadcell.cfg` to 1000: at high wall flows a test can need more than the default 400 mm.
 
-## What PA_AUTO does
+## The macros
+
+`pa_auto.cfg` holds four macros. Each one also works on its own from the console.
+
+| Macro | Job |
+|---|---|
+| `PA_AUTO` | Called by PRINT_START. Runs the three below in order and handles the temperatures |
+| `PA_AUTO_POSITION` | Moves to the PA location |
+| `PA_AUTO_RUN` | Runs the test at `WALL_FLOW` and sets the result |
+| `PA_AUTO_FLICK` | Retract, flick, and optionally push the purge off the bed |
+
+`PA_AUTO` in order:
 
 | Step | |
 |---|---|
-| 1 | Move to the PA spot: X max, Y 220, Z 15 (over the purge bucket) |
+| 1 | `PA_AUTO_POSITION`: X max, Y 220, Z 15 (Z first when going up, last when going down) |
 | 2 | Heat to `PRINT_TEMP`, wait, settle 10 s |
-| 3 | `PA_ON=0`: `PA_LOADCELL_TEST RESTRICT=0 APPLY=1 FAST_FLOW=<WALL_FLOW> …` |
+| 3 | `PA_ON=0`: `PA_AUTO_RUN`. `PA_ON=1`: skipped, the slicer sets PA |
 | 4 | Heat or cool to the first layer temperature, only when it differs |
-| 5 | Retract 5 mm |
-| 6 | Flick 6 times between X max − 3 and X max − 10 at 350 mm/s, 10 000 mm/s² (restored after) |
+| 5 | `PA_AUTO_FLICK` |
 
 Then PRINT_START goes on (heat for print, purge line).
 
+### PA_AUTO_RUN: the two methods
+
+| `method` | During the test |
+|---|---|
+| `push` (default) | The nozzle stays still. Klipper's PA is held at 0; the test adds the PA push itself. Result converted to Klipper's value |
+| `klipper` | Klipper's own PA on a back-and-forth line that **starts at the PA location** and runs `line_length` along `line_axis` in `line_dir`. Acceleration: the slicer's outer wall acceleration (capped at `max_accel`) |
+
+With `klipper` the nozzle travels the whole line while extruding: point `line_dir` so the line stays over the
+bucket. The filament per mm follows from the length (30 mm: 0.30 mm² line, 40 / 6 mm/s at 12 / 1.8 mm³/s).
+A line too short for `max_extrude_cross_section` fails with the shortest length that works, and `fail_pa` is set.
+
+### PA_AUTO_FLICK: push-off
+
+For printers without a purge bucket, `push: 1` sweeps the purge off after the flick, at the flick speed and
+acceleration:
+
+1. move `push_back` mm against `push_dir`
+2. lower to `push_z`
+3. move `push_forward` mm in `push_dir` (by default the same distance, back to where it started)
+4. raise back to the PA height
+
+All targets are kept inside the axis limits.
+
 ## Variables
 
-At the top of `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it.
+At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it.
+After editing, `FIRMWARE_RESTART`.
 
-| Variable | Default | |
-|---|---|---|
-| `pos_x` | -1 | mm, -1 = X max |
-| `pos_y` | 220 | mm |
-| `pos_z` | 15 | mm |
-| `travel_speed` | 200 | mm/s, move to the spot |
-| `settle_time` | 10 | s at print temperature before the test |
-| `method` | push | `push` or `klipper` |
-| `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
-| `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
-| `retract` | 5 | mm |
-| `retract_speed` | 30 | mm/s |
-| `flick_count` | 6 | back-and-forth strokes |
-| `flick_near`, `flick_far` | 3, 10 | mm in from X max |
-| `flick_speed` | 350 | mm/s |
-| `flick_accel` | 10000 | mm/s² |
+| Macro | Variable | Default | |
+|---|---|---|---|
+| `PA_AUTO` | `settle_time` | 10 | s at print temperature before the test |
+| `PA_AUTO_POSITION` | `pos_x` | -1 | mm, -1 = X max |
+| | `pos_y` | 220 | mm |
+| | `pos_z` | 15 | mm |
+| | `travel_speed` | 200 | mm/s |
+| `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
+| | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
+| | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
+| | `line_axis` | Y | klipper method: X or Y |
+| | `line_dir` | 1 | klipper method: 1 = towards +, -1 = towards − |
+| | `line_length` | 30 | klipper method: mm |
+| | `use_slicer_accel` | 1 | klipper method: 1 = `OUTER_ACCEL`, 0 = `test_accel` from `pa_loadcell.cfg` |
+| `PA_AUTO_FLICK` | `retract` | 5 | mm |
+| | `retract_speed` | 30 | mm/s |
+| | `flick_count` | 6 | back-and-forth strokes |
+| | `flick_near`, `flick_far` | 3, 10 | mm in from X max |
+| | `flick_speed` | 350 | mm/s, also the push |
+| | `flick_accel` | 10000 | mm/s², restored after |
+| | `push` | 0 | 1 = push the purge off |
+| | `push_axis` | X | X or Y |
+| | `push_dir` | 1 | 1 = push towards +, -1 = towards − |
+| | `push_back` | 20 | mm moved against `push_dir` first |
+| | `push_forward` | 20 | mm pushed in `push_dir` |
+| | `push_z` | 5 | mm, nozzle height for the push |
+
+## Trying it without a print
+
+Home, then:
+
+```
+PA_AUTO_POSITION
+M109 S230
+PA_AUTO_RUN WALL_FLOW=12 FILAMENT="test"
+PA_AUTO_FLICK
+```
 
 ## Console
 
