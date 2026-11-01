@@ -39,17 +39,21 @@ Two independent choices:
 
 | Option | Default | Edit | Description |
 |---|---|---|---|
-| `mode` | fit | page, run (`MODE`) | `fit`: PIRO-FIT, the PA closest to a square-wave response. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down |
-| `method` | klipper | page, run (`METHOD`) | `klipper`: Klipper's own PA and smoothing on a short back-and-forth XY line. `push`: pulses with no XY motion, Klipper's PA held at 0, the test adds the PA push |
+| `mode` | area | page, run (`MODE`) | `area`: PIRO-AREA, the PA where the gap after every speed change and the overshoot have the same area. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down |
+| `area_window` | 0.15 | page, run | Area: seconds of force summed after every speed change |
+| `max_values` | 7 | page, run | Area: most PA values one search tests (3 to 14) |
+| `method` | push | page, run (`METHOD`) | `push`: no XY motion; extrude-only moves follow exactly what Klipper's own PA does on a line with the same filament per mm and `test_accel`, with Klipper's smoothing. `klipper`: Klipper's own PA on a short back-and-forth XY line |
 | `move_axis` | Y | page, run | Line axis for the klipper method |
-| `test_accel` | 5000 | page, run | Toolhead accel for the klipper method, mm/s². Capped at `max_accel` |
-| `line_length` | 0 | page, run | Klipper method line length, mm. 0 = automatic (85 % of `max_extrude_cross_section`, about 16.5 mm); a length sets the filament per mm instead |
+| `test_accel` | 5000 | page, run | Toolhead accel, mm/s², capped at `max_accel`. Klipper method: the line's accel. Push: the accel of the line it copies |
+| `line_length` | 0 | page, run | Line length, mm. 0 = automatic (85 % of `max_extrude_cross_section`, about 16.5 mm); a length sets the filament per mm instead. Used by both methods |
 | `line_dir` | 0 | page, run | 0 = line centred on the test position. 1 / -1 = starts at the test position and runs towards + / − |
 | `smooth_time` | 0 | page, run | 0 uses the extruder's `pressure_advance_smooth_time`; 0.01 to 0.1 s sets it for this test only |
 
 ![Method settings](images/ui-settings-method.png)
 
-See [PIRO-FIT](How-PIRO-EDGE-works#piro-fit) and [Klipper method](How-PIRO-EDGE-works#klipper-method).
+See [PIRO-AREA](How-PIRO-EDGE-works#piro-area), [The push method](How-PIRO-EDGE-works#the-push-method) and
+[Klipper method](How-PIRO-EDGE-works#klipper-method). `install.sh` moves an untouched `mode: fit` to `area` and an
+untouched `method: klipper` (the earlier default) to `push`.
 
 Older files with `pa_method:` or `pick:` are renamed by `install.sh`; the command parameters `PA_METHOD` and
 `PICK` still work.
@@ -95,15 +99,16 @@ Read only on the page.
 
 ## Printer limits
 
-`[extruder]` needs no changes. The pulses are extrude-only, so `max_extrude_cross_section` does not apply.
-Two values must stay under `max_extrude_only_velocity`:
+`[extruder]` needs no changes. With the push method the pulses are extrude-only, so `max_extrude_cross_section`
+does not apply. The fast and prime flows must stay under `max_extrude_only_velocity`:
 
-| Move | Speed | Run 7 |
+| Move | Speed | Default |
 |---|---|---|
 | Fast leg | `fast_flow` / filament area | 12 / 2.405 = 5.0 mm/s |
-| PA push | (PA × Δspeed + normal flow) / smooth time | 18 mm/s at PA 0.0885 |
 
-The page and the test check both before starting. See [How PIRO-EDGE works](How-PIRO-EDGE-works#the-pulses).
+The PA part of the push is spread by Klipper's smoothing, as in a print. The extrude-only limits, `max_accel`
+and `minimum_cruise_ratio` are lifted only while a push train is queued (no XY motion then) and put back after.
+The page and the test check the flows, and that a speed change at `test_accel` is short next to the legs. See [How PIRO-EDGE works](How-PIRO-EDGE-works#the-pulses).
 
 ## Choosing values
 
@@ -111,7 +116,8 @@ The page and the test check both before starting. See [How PIRO-EDGE works](How-
 |---|---|
 | Grade *poor*, warning "Weak signal" | Raise `fast_flow` (bigger step) or `cycles` (more pulses) |
 | "No dip up to PA 0.200" with soft filament | Raise `pa_limit` |
-| Higher PA expected (long filament path) | Raise `pa_max` and `pa_limit`. The page warns if the push exceeds `max_extrude_only_velocity` |
+| Higher PA expected (long filament path) | Raise `pa_max` and `pa_limit` |
+| PIRO-AREA warning "Fewer than 2 values …" | Raise `max_values` |
 | Long tests | Lower `cycles` to 4 or `fast_time` to 0.4 |
 | Hotend cannot melt 12 mm³/s | Lower `fast_flow` to 8 |
 

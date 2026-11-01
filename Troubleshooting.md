@@ -20,7 +20,9 @@
 | `Z must be at required_z …` | Move to `required_z` (default 20 mm) |
 | `Extruder … below min_temp …` | Heat the nozzle |
 | `Test needs up to … mm of filament, MAX_FILAMENT is …` | Lower `cycles`, `fast_time` or `fast_flow`, or raise `max_filament` |
-| `… needs … mm/s, above max_extrude_only_velocity …` | Lower `fast_flow` or `pa_max` |
+| `… needs … mm/s, above max_extrude_only_velocity …` | Lower `fast_flow` |
+| `Push: a speed change at TEST_ACCEL … takes … ms, too long …` | Raise `test_accel` or shorten `line_length` |
+| `Area balance below 0 up to PA …` | The force still lags at `pa_limit`: check the filament path, or raise `pa_limit` |
 | `… position outside axis limits` | Fix `test_x/test_y` or `park_x/park_y` |
 | `Klipper method needs … mm/s toolhead speed, above max_velocity …` | Lower `fast_flow`, or use the push method |
 | `Klipper method line (… mm along …) does not fit around the test position` | Move `test_x/test_y` away from the edge, or change `move_axis` or `line_dir` |

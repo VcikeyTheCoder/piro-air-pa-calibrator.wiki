@@ -8,7 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
-  [MODE=fit|edge] [METHOD=klipper|push] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [MODE=area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
   [LINE_LENGTH=<mm>] [LINE_DIR=-1|0|1]
   [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```
@@ -25,11 +25,12 @@ Before starting, the test checks:
 | Z at `required_z` ± `z_tolerance` | `Z must be at required_z 20.0 mm (now 5.00 mm)` |
 | Extruder at `min_temp` or above | `Extruder 190 °C below min_temp 200 °C` |
 | Filament within `max_filament` | `Test needs up to 420 mm of filament, MAX_FILAMENT is 400 mm. …` |
-| Fast flow and PA push within `max_extrude_only_velocity` | `PA_MAX 0.100 needs a 60 mm/s charge move, …` |
+| Flows within `max_extrude_only_velocity` | `FAST_FLOW 30.0 mm3/s needs 12.5 mm/s, above max_extrude_only_velocity …` |
+| Push: speed change short next to the legs | `Push: a speed change at TEST_ACCEL 50 takes 375 ms, too long …` |
 | Positions inside the axis limits | `Test position outside axis limits` |
 
-During the test Klipper's pressure advance is set to 0 (push method) or to each tested value (klipper method),
-and restored afterwards. The nozzle moves to the test
+During the test Klipper's pressure advance is set to 0.000001 (push method: keeps Klipper's smoothing on) or to
+each tested value (klipper method), and restored afterwards. The nozzle moves to the test
 position, primes, runs the search and parks. Progress is printed to the console. Run 7:
 
 ```
@@ -74,9 +75,9 @@ Used by `PA_AUTO` before a print, see [Auto PA before every print](Auto-PA).
 PA_LOADCELL_TEST FILAMENT="PETG black"
 PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
-PA_LOADCELL_TEST METHOD=push
+PA_LOADCELL_TEST METHOD=klipper
 PA_LOADCELL_TEST MODE=edge
-PA_LOADCELL_TEST METHOD=push MODE=edge
+PA_LOADCELL_TEST MAX_VALUES=9 TEST_ACCEL=3000
 PA_LOADCELL_TEST SMOOTH_TIME=0.04
 PA_LOADCELL_TEST LINE_LENGTH=30 LINE_DIR=1
 PA_LOADCELL_TEST RESTRICT=0 APPLY=1 FAST_FLOW=14.7 FILAMENT="Fibreel red PLA" REUSE_HOURS=1

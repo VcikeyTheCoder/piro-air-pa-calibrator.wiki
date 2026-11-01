@@ -1,21 +1,21 @@
 # How PIRO-EDGE works
 
-Every number on this page comes from **Run 7** (Fibreel red PLA, 220 °C, smooth time 25 ms) and from the
-plugin's analysis code. The run's load cell reads a push as a negative force; the graphs here show it inverted, so
+The PIRO-EDGE numbers on this page come from **Run 7** (Fibreel red PLA, 220 °C, smooth time 25 ms), the PIRO-AREA
+numbers from **Run 42** (240 °C, 30 mm line), both through the plugin's analysis code. The run's load cell reads a push as a negative force; the graphs here show it inverted, so
 a push points up.
 
 ![Overview](images/fig-overview.png)
 
 - [The idea](#the-idea)
 - [The pulses](#the-pulses)
-- [Artificial pressure advance](#artificial-pressure-advance)
+- [The push method](#the-push-method)
 - [Measuring one pulse](#measuring-one-pulse)
 - [One number per PA value](#one-number-per-pa-value)
 - [Clean or dip](#clean-or-dip)
 - [The search](#the-search)
 - [The edge](#the-edge)
-- [PIRO-FIT](#piro-fit)
-- [Smooth time (no conversion)](#smooth-time-no-conversion)
+- [PIRO-AREA](#piro-area)
+- [No conversion](#no-conversion)
 - [Klipper method](#klipper-method)
 - [Speed-up check](#speed-up-check)
 - [Uncertainty and grade](#uncertainty-and-grade)
@@ -37,8 +37,14 @@ The load cell measures the force of the extruder pushing the filament, which fol
 | Right | Drops straight to the new slow level |
 | Too high | Drops **below** the new slow level, then recovers (the pull-back was too large) |
 
-PIRO-EDGE finds the PA where the force starts to dip below the slow level. That is the point where the
-compensation stops lagging and starts overshooting.
+Two rules turn this into one number (`mode`):
+
+| Mode | Result |
+|---|---|
+| **PIRO-AREA** (`area`, default) | The PA where the gap left after every speed change and the overshoot have the same area, see [PIRO-AREA](#piro-area) |
+| **PIRO-EDGE** (`edge`) | The PA where the force starts to dip below the slow level after the slow-down |
+
+Both are computed for every run; the result comes from the chosen one and the other is shown under it.
 
 ![Slow-down response](images/fig-fall-curves.png)
 
@@ -58,28 +64,33 @@ Each PA value is one recording: a slow lead-in, then `cycles` fast + slow pulses
 | Pulses | 6, first skipped | The first pulse starts from rest and is not typical |
 | Per PA value | 10.9 s | 6 × (0.6 + 1.0) + lead-in |
 
-All moves are extrude-only at the test position. The nozzle does not move, so the force is not disturbed by
-motion. Klipper's own pressure advance does not act on extrude-only moves and is set to 0 during the test.
+With the push method (default) all moves are extrude-only at the test position. The nozzle does not move, so the
+force is not disturbed by motion.
 
-## Artificial pressure advance
+## The push method
 
-Because Klipper does not apply PA to these moves, the test adds it in the G-code. At every speed-up the extruder
-moves an extra `PA × Δspeed` mm; at every slow-down it pulls the same amount back. Each push is spread over the
-smooth time and centred on the speed change.
+`method: push` (default) gives each PA value exactly what Klipper's own pressure advance gives a print move, with
+no XY motion. Klipper applies its PA term only to moves with X or Y, so the test carries it in the extrude-only moves
+itself:
 
-![Artificial PA](images/fig-artificial-pa.png)
-
-| Quantity | Run 7 |
+| Part | What happens |
 |---|---|
-| Filament area | 2.405 mm² (1.75 mm) |
-| Slow speed | 1.8 / 2.405 = 0.75 mm/s |
-| Fast speed | 12 / 2.405 = 4.99 mm/s |
-| Δspeed | 4.24 mm/s |
-| Push at PA 0.0885 | 0.0885 × 4.24 = 0.375 mm in 25 ms |
-| Push speed | 18 mm/s (must stay under `max_extrude_only_velocity`) |
+| Line it copies | Filament per mm from `line_length` (or from `max_extrude_cross_section`), toolhead accel `test_accel` (capped at `max_accel`): a 0.54 mm² line at 4000 mm/s² by default, the same line the [Klipper method](#klipper-method) runs |
+| Target | Klipper's unsmoothed extruder position `x(t) + PA · v(t)` on that line |
+| Constant speed | one move |
+| Speed change | pieces of at most 1 ms through the ramp, each with its filament plus `PA · a · dt` (negative at a high PA after the slow-down: pulled back) |
+| Smoothing | Klipper's PA is set to 0.000001 for the test, which keeps Klipper's own smoothing (`pressure_advance_smooth_time`) on. Klipper smooths the pieces exactly as it smooths a print move |
+| Timing | Klipper starts and ends every extrude-only move at rest; each piece's speed is picked so it lasts exactly its time |
+| Limits | While a train is queued: `max_extrude_only_velocity` / `_accel`, `max_accel` and `minimum_cruise_ratio` lifted (Klipper's planner caps extrude-only moves with them too). The motor only sees the smoothed motion. All put back right after each train |
+| Markers | the middle of each ramp, as with the Klipper method |
 
-The push is spread over a window, while Klipper smooths both the speed step and the PA term. This needs a slightly
-higher PA for the same effect, see [Smooth time](#smooth-time-no-conversion).
+Simulated with Klipper's extruder code (`kin_extruder.c`), the push and Klipper's own PA on an XY line give the
+same motion and the same result at every acceleration and smooth time:
+
+![Push and Klipper](images/fig-push-klipper.png)
+
+The acceleration matters as it does in a print: a higher `test_accel` gives a shorter ramp. Auto PA uses the
+slicer's outer wall acceleration for both methods.
 
 ## Measuring one pulse
 
@@ -157,7 +168,17 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 
 ![Search](images/fig-search.png)
 
-### Steps
+### Steps, PIRO-AREA
+
+| Step | Rule |
+|---|---|
+| 1. Reference | Measure PA 0 (repeated like below if the step varies) |
+| 2. Upper limit | Measure `pa_max`. Area balance still below 0: add `upper_step` and repeat. Past `pa_limit`: the test fails |
+| 3. Estimate | A line through the area balances so far gives the crossing |
+| 4. Beside it | Count tested values within 0.015 above and below the crossing. On the side with fewer (the higher side first), measure crossing ± max(0.003, 5 %). New crossing, repeat |
+| 5. Stop | Two values on each side within 0.015, or `max_values` (7) PA values tested |
+
+### Steps, PIRO-EDGE
 
 | Step | Rule |
 |---|---|
@@ -168,7 +189,6 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 | 5. Confirm | The edge fit needs two dipping values near the edge. If there is only one, measure one more above it |
 | 6. Repeat | Values whose dip is within ±50 % of the limit are measured again (up to two) and pooled |
 | 7. Close | Make sure a clean value sits close below the edge: within max(0.004, 10 % of the first dip). A clean value far below the edge lies on the flat part and would pull the fitted line low |
-| 8. Fit | `mode: fit` only: up to two more values so the PIRO-FIT minimum has a tested value on both sides within 0.015 |
 
 Values are rounded to 0.0005 and never measured twice by accident (within 0.0012 counts as tested). The search
 stops after 14 PA values.
@@ -231,113 +251,85 @@ var(edge) = (var(a) + edge² · var(b) + 2 · edge · cov(a, b)) / b²
 | Range | edge kept between last clean − gap and first dip | inside |
 | **Result** | | **± 0.00075** |
 
-## PIRO-FIT
+## PIRO-AREA
 
-PIRO-FIT is the default mode (`mode: fit`). PIRO-EDGE answers "where does the dip start"; PIRO-FIT answers
-"which PA makes the response closest to a perfect square wave". It accepts a little overshoot when that removes
-more lag than it adds.
+PIRO-AREA is the default mode (`mode: area`). After a speed change the force should step straight to its new
+level. Too little PA leaves a **gap**: the force arrives late. Too much PA makes it **overshoot**. PIRO-AREA picks
+the PA where the two are equal, after the speed-up and after the slow-down together.
 
-**Shape error.** For every pulse, the settled fast level and the settled slow levels before and after it are taken
-from the pulse itself (so slow drift cancels). After the speed-up the force should sit at the fast level, after the
-slow-down at the new slow level. The difference, as a fraction of the step, is squared and averaged over 350 ms
-after each change. Scoring starts at half the smooth time + 5 ms: inside the smoothing window the speed is still
-changing and no PA can make it square.
+![The rule](images/fig-area-rule.png)
 
-| PA | Shape error comes from |
+**Per pulse** (every pulse except the first), from that pulse's own levels so slow creep and drift cancel:
+
+| Value | Rule |
 |---|---|
-| too low | lag: the force arrives late after the speed-up and keeps flowing after the slow-down |
-| right | a small, short over- and undershoot balanced against a small slow tail |
-| too high | overshoot after the speed-up, a dip after the slow-down |
+| Slow level before | median of the 250 ms before the speed-up, ending 20 ms before it |
+| Fast level | median of the last min(200 ms, 35 % of the fast leg), ending 20 ms before the slow-down |
+| Slow level after | median of the last 250 ms of the next slow leg |
+| Step | fast level − mean of the two slow levels |
+| Rise | area between the force and the fast level over `area_window` (0.15 s, at most 60 % of the leg) after the speed-up, in ms of the full step. Below the level: negative |
+| Fall | area between the new slow level and the force after the slow-down, the same way. Above the level: negative |
+| Balance | rise + fall |
 
-**Parabola.** The force responds linearly to PA, so the mean square error is exactly a parabola in PA. A parabola
-is fitted through every tested PA value (PA 0 left out when three or more others exist) and its lowest point is the
-result. One noisy value does not move it much: all values share the fit.
+**Per PA value:** the mean balance of its pulses. Repeats are pooled.
 
-**Search.** After the edge is found, up to two more values are tested so the minimum has a tested value on both
-sides within 0.015 (stage *fit* in the search path).
+**Result:** the balance grows in a straight line with PA. A least squares line through every tested PA value
+(PA 0 left out when three or more others exist) crosses 0 at the result.
 
-**Uncertainty.** Jackknife: the fit is repeated with each PA value left out once, and the spread of those minima
-gives the ±. Grade limits are the same as for the edge.
+![Area line](images/fig-area-line.png)
 
-**No result** when the parabola has no minimum, or when the minimum lies beyond the tested values; the
-analysis says which.
-
-Run 42 (240 °C, Klipper method, 30 mm line): edge 0.0596, PIRO-FIT 0.0625.
-
-![PIRO-FIT](images/fig-piro-fit.png)
-
-On a nozzle with one delay (simulation), PIRO-FIT gives exactly the delay with the Klipper method and sits next to
-the edge with the push. On real hotends it reads above the edge: they have a fast main delay and a slow tail, and
-the fit trades a little overshoot for less tail.
-
-| Run | Material | Method | PIRO-EDGE | PIRO-FIT |
-|---|---|---|---|---|
-| 13 | Fibreel red 230 °C | push | 0.0744 | 0.0818 |
-| 14 | Fibreel red 230 °C | Klipper | 0.0783 | 0.0808 |
-| 16 | Fibreel red 230 °C | Klipper | 0.0816 | 0.0832 |
-| 22 | second material | Klipper 2000 | 0.0733 | 0.0751 |
-| 23 | second material | Klipper 8000 | 0.0740 | 0.0774 |
-| 24 | second material | Klipper 3000 | 0.0745 | 0.0760 |
-| 42 | test 240 °C | Klipper | 0.0596 | 0.0625 |
-
-With PIRO-FIT the push and the Klipper method agree on the Fibreel (0.0818 between 0.0808 and 0.0832).
-
-`mode: edge` (Settings → Mode and method → **Mode**) makes PIRO-EDGE the result; the other value is always shown below the
-result. **Re-analyse** in History can switch an existing run. Runs made before PIRO-FIT keep the edge until
-re-analysed.
-
-## Smooth time (no conversion)
-
-Results are reported as measured. Earlier versions converted a push result to Klipper's smoothed PA with the
-formula below; with PIRO-FIT the push and the Klipper method agree without it, so it was removed. The section
-explains why a push edge reads slightly higher.
-
-The test's push is a block over the smooth time, added on top of an instant speed step. Klipper smooths the speed
-step and the PA term with the same window. For a nozzle that responds with a delay τ, the two optimum values are:
-
-```
-Klipper:    K = τ
-Test:       K_test = τ · x · coth(x),   x = (smooth_time / 2) / τ
-```
-
-The plugin solves this for τ and reports K = τ. The uncertainty is scaled by K / K_test.
-
-Why the test needs a bigger number for the same nozzle: Klipper smooths the speed change and the pull-back
-together, the test drops the speed in one step and pulls back as one block.
-
-![What the extruder is told](images/fig-push-shapes.png)
-
-The dip starts at a slightly higher number with the test's push:
-
-![Same nozzle, two ways to add PA](images/fig-same-nozzle.png)
-
-Checked against Klipper's own PA code (`kin_extruder.c`, compiled and driven with the test's moves) on a nozzle
-with a known delay: the formula turns the push number into exactly the delay.
-
-| Smooth time | Nozzle delay | Test push, raw | Converted | Klipper method |
-|---|---|---|---|---|
-| 25 ms | 0.0300 | 0.0317 | 0.0300 | 0.0300 |
-| 25 ms | 0.0878 | 0.0884 | 0.0878 | 0.0878 |
-| 40 ms | 0.0300 | 0.0343 | 0.0300 | 0.0300 |
-| 40 ms | 0.0878 | 0.0893 | 0.0878 | 0.0878 |
-
-![Smooth time](images/fig-smooth.png)
-
-| | Run 7 |
+| | Run 42 |
 |---|---|
-| Smooth time | 25 ms (from `[extruder]`) |
-| Edge as tested | 0.08839 |
-| x | 0.0125 / 0.0878 = 0.142 |
-| x · coth(x) | 1.0068 |
-| **Klipper PA** | 0.08839 / 1.0068 = **0.0878** |
-| Uncertainty | 0.00075 × 0.993 = **0.0007** |
+| Values in the line | 0.055, 0.059, 0.063, 0.067, 0.073, 0.1 |
+| Line | R² 0.997 |
+| **Crossing** | **0.0657** |
+| Jackknife over PA values | 0.00056 |
+| Bootstrap over pulses (500) | 0.00066 |
+| **±** | the larger, at least 0.0003: **0.0007** |
+| Grade | 0.0007 ≤ max(0.0015, 4 % of 0.0657): **good** |
 
-The difference is small at typical values and grows at low PA and long smooth times.
+**Warnings** (each one moves the grade one step down):
+
+| Warning | When |
+|---|---|
+| Area line not straight | R² below 0.95 |
+| Fewer than 2 values within 0.015 above / below the result | the crossing is not surrounded by tested values |
+| Speed-up and slow-down areas disagree | the crossings of the rise alone and the fall alone differ by more than max(0.006, 10 %) |
+
+**No result** with fewer than three PA values, a line that does not rise, or a crossing more than max(0.003, 5 %)
+outside the tested values.
+
+**Tolerance narrowing.** The page shows the result and its ± after 2, 3, 4 … values in the order they were tested:
+
+![Tolerance narrowing](images/fig-area-narrow.png)
+
+| Run | Material | Method | PIRO-EDGE | PIRO-AREA |
+|---|---|---|---|---|
+| 7 | Fibreel red 220 °C | older push | 0.0884 | 0.0979 |
+| 13 | Fibreel red 230 °C | older push | 0.0744 | 0.0863 |
+| 14 | Fibreel red 230 °C | Klipper 5000 | 0.0783 | 0.0856 |
+| 16 | Fibreel red 230 °C | Klipper 5000 | 0.0816 | 0.0879 |
+| 22 | second material | Klipper 2000 | 0.0733 | 0.0798 |
+| 23 | second material | Klipper 8000 | 0.0740 | 0.0810 |
+| 24 | second material | Klipper 3000 | 0.0745 | 0.0807 |
+| 42 | test 240 °C | Klipper 3000 | 0.0596 | **0.0657** |
+
+These runs used the edge search, so most have few values above the area crossing; re-analysed as area they get
+the warning and a lower grade. A run with `mode: area` places its values around the crossing.
+
+`mode: edge` (Settings → Mode and method → **Mode**) makes PIRO-EDGE the result; the other value is always shown
+under the result. **Re-analyse** in History can switch an existing run. Runs made before the mode setting keep the
+edge until re-analysed.
+
+## No conversion
+
+Results are reported as measured, for both methods and both modes. The push copies Klipper's own pressure
+advance, so its number is Klipper's number.
 
 ## Klipper method
 
-`method: klipper` (the default; Settings → Mode and method → **Method**) lets Klipper's own pressure advance and
-smoothing act. `method: push` applies the PA with the test's own push and no XY motion.
+`method: klipper` (Settings → Mode and method → **Method**) lets Klipper's own pressure advance act on a real line.
+`method: push` (default) gives the same motion to the extruder without XY.
 
 Klipper only applies PA to moves with X/Y motion. The nozzle therefore runs back and forth on a short line along
 `move_axis`, centred on the test position:
@@ -362,15 +354,8 @@ console shows a warning.
 
 Acceleration, cruise ratio, PA and smooth time are restored after the test.
 
-The rest is the same: pulses, search, dip measurement, edge and grade. Simulated with the same nozzle, both methods
-agree:
-
-| Smooth time | Test push (with the old conversion) | Klipper method |
-|---|---|---|
-| 25 ms | 0.0450 | 0.0448 |
-| 40 ms | 0.0451 | 0.0448 |
-
-True value 0.045, mean of 5 runs each.
+The rest is the same: pulses, search, analysis and grade. The turns of the line sit inside the slow legs; the
+push has none.
 
 ## Speed-up check
 
@@ -412,7 +397,7 @@ Run 7: ± 0.00075 against a good limit of 0.0035, no warnings: **good**.
 | Verdict | −5.5 % beyond 3 % → dip |
 | Search | 6 values, open range 0.0885 – 0.0935 |
 | Fit | 3 values, line crosses 0 at 0.08839 ± 0.00075 |
-| Result | PIRO-EDGE 0.0884 ± 0.0008 (Run 7 is from before PIRO-FIT; a new run adds the fit step) |
+| Result | PIRO-EDGE 0.0884 ± 0.0008 (Run 7 has no mode stored, so its result stays the edge) |
 | Grade | 0.0007 ≤ 0.0035, no warnings → good |
 
 Re-analysing a run (**Re-analyse** in History) repeats every step after the samples, using the stored recordings.
@@ -422,10 +407,10 @@ Importing a run re-analyses it with the installed version.
 
 | Limit | Effect |
 |---|---|
-| Shape window | PIRO-FIT scores 350 ms after each speed change; much shorter fast or slow times shrink it |
+| Area window | 150 ms after each change, at most 60 % of the leg; much shorter fast or slow times shrink it |
 | Minimum PA | The test cannot resolve PA below half the smooth time (12.5 ms → 0.0125, 40 ms → 0.02). Results there read close to 0 |
 | Noise limit 3 % | Dips smaller than 3 % of the step never count |
-| Search budget | 14 PA values |
+| Search budget | PIRO-AREA `max_values` (7), PIRO-EDGE 14 PA values |
 | Temperature | The result is valid for the tested filament and nozzle temperature |
 
 ## Credits

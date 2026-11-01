@@ -28,7 +28,7 @@ print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature]
 | `PA_ON` | Filament → Pressure advance → Enable pressure advance |
 | `WALL_FLOW` | Outer wall speed × outer wall line width × layer height, capped at the filament's max volumetric speed (mm³/s) |
 | `FILAMENT` | Filament profile name |
-| `OUTER_ACCEL` | Outer wall acceleration (klipper method only) |
+| `OUTER_ACCEL` | Outer wall acceleration: the test runs at it (both methods) |
 
 **2. PRINT_START**, one line after the bed mesh:
 
@@ -71,8 +71,8 @@ Then PRINT_START goes on (heat for print, purge line).
 
 | `method` | During the test |
 |---|---|
-| `klipper` (default) | Klipper's own PA on a back-and-forth line that **starts at the PA location** and runs `line_length` along `line_axis` in `line_dir`. Acceleration: the slicer's outer wall acceleration (capped at `max_accel`) |
-| `push` | The nozzle stays still. Klipper's PA is held at 0; the test adds the PA push itself |
+| `push` (default) | The nozzle stays still. The extruder does exactly what Klipper's own PA does on a `line_length` line at the slicer's outer wall acceleration (capped at `max_accel`) |
+| `klipper` | Klipper's own PA on a back-and-forth line that **starts at the PA location** and runs `line_length` along `line_axis` in `line_dir`, at the same acceleration |
 
 With `klipper` the nozzle travels the whole line while extruding: point `line_dir` so the line stays over the
 bucket. The filament per mm follows from the length (30 mm: 0.30 mm² line, 40 / 6 mm/s at 12 / 1.8 mm³/s).
@@ -92,7 +92,9 @@ All targets are kept inside the axis limits.
 
 ## Variables
 
-At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it.
+At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it. A copy from an
+earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `area` (`fit` is read as
+`area`), or copy the new file from `~/piro-air-pa-calibrator/klipper/pa_auto.cfg`.
 After editing, `FIRMWARE_RESTART`.
 
 | Macro | Variable | Default | |
@@ -102,14 +104,14 @@ After editing, `FIRMWARE_RESTART`.
 | | `pos_y` | 220 | mm |
 | | `pos_z` | 15 | mm |
 | | `travel_speed` | 200 | mm/s |
-| `PA_AUTO_RUN` | `method` | klipper | `klipper` or `push` |
-| | `mode` | fit | `fit` or `edge` |
+| `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
+| | `mode` | area | `area` or `edge` |
 | | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
 | | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
 | | `line_axis` | Y | klipper method: X or Y |
 | | `line_dir` | 1 | klipper method: 1 = towards +, -1 = towards − |
-| | `line_length` | 30 | klipper method: mm |
-| | `use_slicer_accel` | 1 | klipper method: 1 = `OUTER_ACCEL`, 0 = `test_accel` from `pa_loadcell.cfg` |
+| | `line_length` | 30 | mm, sets the filament per mm (both methods) |
+| | `use_slicer_accel` | 1 | 1 = `OUTER_ACCEL`, 0 = `test_accel` from `pa_loadcell.cfg` (both methods) |
 | `PA_AUTO_FLICK` | `retract` | 5 | mm |
 | | `retract_speed` | 30 | mm/s |
 | | `flick_count` | 6 | back-and-forth strokes |
@@ -153,7 +155,7 @@ The **last** auto run is reused when all of these hold:
 | Filament name | the same (case and spacing ignored); an empty name is never reused |
 | Target temperature | within ±2 °C |
 | Wall flow | within ±5 % |
-| Method and smooth time | the same |
+| Method, mode and smooth time | the same |
 | Result | applied (good or fair), not a fallback |
 
 Any other auto run in between (another filament, a fallback) ends the chain: the next print tests again.

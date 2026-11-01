@@ -132,9 +132,10 @@ level before settling (the dip), at 0.0885 it settles without overshooting, at 0
 saved as `pa_loadcell.cfg.bak-pa_loadcell-ui`. Values are validated first and saving is blocked during a test.
 The next test uses the new values without a restart. **Reset** discards unsaved edits.
 
-**Mode and method**: *Mode* picks the algorithm that judges the curve (Fit or Edge). *Method* picks how each PA
-value is applied: Klipper (Klipper's PA on a short XY line, the default) or Push (pulses, no XY). For the Klipper
-method the line length, speeds and line thickness are shown below the fields. History shows the method of each run
+**Mode and method**: *Mode* picks the algorithm that judges the curve (Area, the default, or Edge); *Area window*
+and *Max values* belong to it. *Method* picks how each PA value is applied: Push (Klipper's PA without XY, the
+default) or Klipper (Klipper's PA on a short XY line). Below the fields: the line the push copies (thickness, accel,
+length of a speed change) or, for the Klipper method, the line's length, speeds and thickness. History shows the method of each run
 next to the smooth time; **Re-analyse** can switch a run's mode.
 
 ![Method](images/ui-settings-method.png)

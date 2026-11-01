@@ -5,10 +5,11 @@ reasoning behind each step see [How PIRO-EDGE works](How-PIRO-EDGE-works).
 
 ## Result
 
-![Result card](images/ui-answer-fit.png)
+![Result card](images/ui-answer-area.png)
 
-The label after *Pressure advance* says which rule gave the number: **PIRO-FIT** (default) or **PIRO-EDGE**. The
-other rule's value is shown under the number.
+The label after *Pressure advance* says which rule gave the number: **PIRO-AREA** (default) or **PIRO-EDGE**. The
+other rule's value is shown under the number. The card above is Run 42 as PIRO-AREA; the tables below walk
+through Run 7, an edge run.
 
 ![Result](images/ui-result.png)
 
@@ -41,6 +42,9 @@ Each warning lowers the grade by one step.
 | One value above the edge; fit not verified | Only one dipping value near the edge | Run again; the search normally adds a second |
 | Gap between clean … and dip … | Large gap around the edge | Run again, or lower `upper_step` |
 | Rise edge … below the fall edge | Speed-up overshoot starts below the slow-down dip | Check pulse settings and `pressure_advance_smooth_time` |
+| Area line not straight (R² …) | PIRO-AREA: the balances do not lie on a line | Repeat; check for filament slip |
+| Fewer than 2 values within 0.015 … the result | PIRO-AREA: the crossing is not surrounded by tested values | Raise `max_values`, or run again |
+| Speed-up and slow-down areas disagree | PIRO-AREA: the two edges alone cross far apart | Check pulse settings and the load cell mounting |
 
 Run 7 has no warnings.
 
@@ -68,29 +72,39 @@ Run 7 has no warnings.
 | Estimate | 0.0850 | First estimate from the depth of that dip |
 | Refine | 0.0935 dip, 0.0765 clean, 0.078 clean, 0.0885 clean | Values tested around the estimate |
 | Edge | Clean 0.0885, dip 0.0935. Line fit (3 values): 0.0884 | Where the dip reaches zero |
-| Square-wave fit | (new runs) | PIRO-FIT: where the shape error is lowest, see below |
+| Area line | Crosses 0 at … | PIRO-AREA: where the gap and the overshoot are equal, see below |
 | Rise check | No overshoot in range | The speed-up edge gives no second estimate |
 
-## Shape error vs PA
+## Area balance vs PA
 
-![Shape error](images/ui-fig-fit.png)
+![Area balance](images/ui-fig-area.png)
 
-Each dot is one PA value: how far its response is from a perfect square wave (rms, % of the step). The grey curve
-is the parabola through the dots; the amber line is its lowest point, the PIRO-FIT result. The teal dashed line is
-the no-overshoot edge. A clear U with dots on both sides of the minimum is a trustworthy fit.
+Each dot is one PA value: the gap (below 0) or overshoot (above 0) after both speed changes, in ms of the full
+step, ±2 standard errors. The amber line goes through the dots (PA 0 hollow when left out); where it crosses 0 is
+the PIRO-AREA result, with its ± band. The teal dashed line is the no-dip edge. Dots close to the line on both sides
+of the crossing make a trustworthy result.
 
-## Step shape
+## Pulse at the result
 
-![Step shape](images/ui-fig-shape.png)
+![Pulse at the result](images/ui-fig-pulse-area.png)
 
-The speed-up (amber) and slow-down (teal) of the tested value nearest the result, all pulses overlaid, against the
-perfect square wave (dotted). A small overshoot right after the change is expected with PIRO-FIT.
+The speed-up (amber) and slow-down (teal) of the tested value nearest the result, all pulses overlaid, both drawn
+from 0 (level before) to 1 (level after). Shaded over the area window: what is summed. The caption gives both areas
+and their balance.
+
+## Tolerance narrowing
+
+![Tolerance narrowing](images/ui-fig-narrow.png)
+
+The PIRO-AREA result and its ± after 2, 3, 4 … PA values, in the order tested. It settles as values are added
+beside the crossing; the last one (amber) is the result.
 
 ## Search path
 
 ![Search path](images/ui-fig-path.png)
 
-Each dot is one PA value in the order tested. Teal: clean. Red: dip beyond the noise limit. The grey band is the
+Each dot is one PA value in the order tested. PIRO-EDGE: teal clean, red dip beyond the noise limit. PIRO-AREA:
+teal area below 0, red above 0. The grey band is the
 range that can still hold the answer; it narrows with every value. Amber ticks are the estimates, the dashed line
 is the result.
 
