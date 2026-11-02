@@ -56,7 +56,7 @@ Run 7 has no warnings.
 | Fast flow | 12.0 mm³/s for 0.60 s |
 | Slow flow | 1.80 mm³/s for 1.0 s |
 | Cycles | 6 (1 skipped) |
-| Prime | 20 mm at 12.0 mm³/s |
+| Prime | 20 mm at 12.0 mm³/s (with `prime_steady`: the length used and whether the pressure got steady) |
 | Smooth time | 25 ms (`pressure_advance_smooth_time` of the extruder) |
 | Duration | 1:05 |
 | Filament | 159 mm |
@@ -80,7 +80,7 @@ Run 7 has no warnings.
 ![Area balance](images/ui-fig-area.png)
 
 Each dot is one PA value: the gap (below 0) or overshoot (above 0) after both speed changes, in ms of the full
-step, ±2 standard errors. The amber line goes through the dots (PA 0 hollow when left out); where it crosses 0 is
+step, ±2 standard errors. The amber line goes through the values beside the answer (PA 0 and PA max hollow: left out); where it crosses 0 is
 the PIRO-AREA result, with its ± band. The teal dashed line is the no-dip edge. Dots close to the line on both sides
 of the crossing make a trustworthy result.
 

@@ -38,6 +38,8 @@
 | `Load cell data timed out` | Samples stopped arriving | Run `PA_LOADCELL_DIAG`; check wiring |
 | `Stopped at MAX_FILAMENT …` | Search needed more values than planned | Raise `max_filament` |
 | `search limit reached (14 PA values)` | Noisy dips kept the search going | See the warnings; check the pulse trace |
+| `pressure step not settled, repeating reference` | The pushing force is still growing at PA 0: the nozzle was not full (after an unload, a long retract or a filament change) | Set `prime_steady: 1`. Repeats of PA 0 do not count toward `max_values` |
+| `prime … PRIME_MAX reached, pressure still rising` | The prime used `prime_max` and the force was still growing | Raise `prime_max`; check the extruder grips the filament |
 | `load cell noise while moving is …x the still noise` | Klipper method: frame or belt vibration reaches the load cell | Lower `test_accel`, try the other `move_axis`, or use the push method |
 
 ## Results

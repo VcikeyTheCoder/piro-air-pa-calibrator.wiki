@@ -56,7 +56,7 @@ Each PA value is one recording: a slow lead-in, then `cycles` fast + slow pulses
 
 | Part | Run 7 | Purpose |
 |---|---|---|
-| Prime | 20 mm at 12 mm³/s, 1 s rest | Fills the nozzle before the first PA value |
+| Prime | 20 mm at 12 mm³/s, 1 s rest | Fills the nozzle before the first PA value. With `prime_steady: 1` it goes on until the pushing force stops rising, at most `prime_max` |
 | Rest | 0.3 s | Before every PA value |
 | Lead-in | 1.0 s slow | Sets the slow level |
 | Fast leg | 12 mm³/s, 0.6 s | The pressure step |
@@ -172,11 +172,11 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 
 | Step | Rule |
 |---|---|
-| 1. Reference | Measure PA 0 (repeated like below if the step varies) |
+| 1. Reference | Measure PA 0 (repeated like below if the step varies; repeats do not count toward `max_values`) |
 | 2. Upper limit | Measure `pa_max`. Area balance still below 0: add `upper_step` and repeat. Past `pa_limit`: the test fails |
 | 3. Estimate | A line through the area balances so far gives the crossing |
 | 4. Beside it | Count tested values within 0.015 above and below the crossing. On the side with fewer (the higher side first), measure crossing ± max(0.003, 5 %). New crossing, repeat |
-| 5. Stop | Two values on each side within 0.015, or `max_values` (7) PA values tested |
+| 5. Stop | Two values on each side within 0.015, or `max_values` (7) different PA values tested |
 
 ### Steps, PIRO-EDGE
 
@@ -273,20 +273,27 @@ the PA where the two are equal, after the speed-up and after the slow-down toget
 
 **Per PA value:** the mean balance of its pulses. Repeats are pooled.
 
-**Result:** the balance grows in a straight line with PA. A least squares line through every tested PA value
-(PA 0 left out when three or more others exist) crosses 0 at the result.
+**Result:** near the answer the balance grows in a straight line with PA. A least squares line through the values
+tested beside the answer crosses 0 at the result. The two aiming values, PA 0 and `pa_max` (plus any upper steps),
+are left out unless one lies within 0.015 of the crossing: far from the answer the balance bends. With fewer than
+three values left, and on runs without stored search stages, every value except PA 0 is used.
 
 ![Area line](images/fig-area-line.png)
 
 | | Run 42 |
 |---|---|
-| Values in the line | 0.055, 0.059, 0.063, 0.067, 0.073, 0.1 |
-| Line | R² 0.997 |
-| **Crossing** | **0.0657** |
-| Jackknife over PA values | 0.00056 |
-| Bootstrap over pulses (500) | 0.00066 |
-| **±** | the larger, at least 0.0003: **0.0007** |
-| Grade | 0.0007 ≤ max(0.0015, 4 % of 0.0657): **good** |
+| Values in the line | 0.055, 0.059, 0.063, 0.067, 0.073 (0 and 0.1 left out) |
+| Line | R² 0.985 |
+| **Crossing** | **0.0659** |
+| Jackknife over PA values | 0.00055 |
+| Bootstrap over pulses (500) | 0.00096 |
+| **±** | the larger, at least 0.0003: **0.0010** |
+| Grade | 0.0010 ≤ max(0.0015, 4 % of 0.0659): **good** |
+
+**Why the aiming values are left out.** At a high wall flow the overshoot grows more slowly at high PA, so the
+balance bends away from the line far from the answer. Run 61 (19.8 mm³/s): with PA 0.1 in the line the result was
+0.0545 ± 0.0028 (poor, line not straight). Through the four values beside the answer: **0.0542 ± 0.0004**, good.
+At 12 mm³/s the balance stays straight and the result hardly changes (Run 47: 0.0650 → 0.0651).
 
 **Warnings** (each one moves the grade one step down):
 
@@ -299,7 +306,8 @@ the PA where the two are equal, after the speed-up and after the slow-down toget
 **No result** with fewer than three PA values, a line that does not rise, or a crossing more than max(0.003, 5 %)
 outside the tested values.
 
-**Tolerance narrowing.** The page shows the result and its ± after 2, 3, 4 … values in the order they were tested:
+**Tolerance narrowing.** The page shows the result and its ± after 2, 3, 4 … values in the order they were tested.
+Faded: steps where PA 0 and `pa_max` were still needed for the line:
 
 ![Tolerance narrowing](images/fig-area-narrow.png)
 
@@ -309,12 +317,15 @@ outside the tested values.
 | 13 | Fibreel red 230 °C | older push | 0.0744 | 0.0863 |
 | 14 | Fibreel red 230 °C | Klipper 5000 | 0.0783 | 0.0856 |
 | 16 | Fibreel red 230 °C | Klipper 5000 | 0.0816 | 0.0879 |
-| 22 | second material | Klipper 2000 | 0.0733 | 0.0798 |
-| 23 | second material | Klipper 8000 | 0.0740 | 0.0810 |
-| 24 | second material | Klipper 3000 | 0.0745 | 0.0807 |
-| 42 | test 240 °C | Klipper 3000 | 0.0596 | **0.0657** |
+| 22 | second material | Klipper 2000 | 0.0733 | 0.0794 |
+| 23 | second material | Klipper 8000 | 0.0740 | 0.0816 |
+| 24 | second material | Klipper 3000 | 0.0745 | 0.0801 |
+| 42 | test 240 °C | Klipper 3000 | 0.0596 | **0.0659** |
+| 47 | Fibreel silk+ 240 °C | push 3000, 12 mm³/s | 0.0507 | **0.0651** |
+| 61 | Fibreel silk+ 240 °C | push 3000, 19.8 mm³/s | 0.0468 | **0.0542** |
+| 62 | Fibreel silk+ 240 °C | push 3000, 19.8 mm³/s | 0.0466 | **0.0554** |
 
-These runs used the edge search, so most have few values above the area crossing; re-analysed as area they get
+Runs 7 to 42 used the edge search, so most have few values above the area crossing; re-analysed as area they get
 the warning and a lower grade. A run with `mode: area` places its values around the crossing.
 
 `mode: edge` (Settings → Mode and method → **Mode**) makes PIRO-EDGE the result; the other value is always shown
