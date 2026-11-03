@@ -16,7 +16,7 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 | Option | Default | Edit | Description |
 |---|---|---|---|
-| `cycles` | 6 | page, run | Fast + slow pulses per PA value. Minimum 2. |
+| `cycles` | 10 | page, run | Fast + slow pulses per PA value, the first one skipped. Minimum 2. |
 | `fast_flow` | 12 | page, run | Fast leg, mm³/s. |
 | `fast_time` | 0.6 | page, run | Fast leg, s. Minimum 0.15. |
 | `slow_flow` | 1.8 | page, run | Slow leg, mm³/s. Must be below `fast_flow`. |
@@ -26,7 +26,7 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 | `prime_length` | 20 | page, run | Filament pushed before the first PA value, mm. 0 disables. |
 | `prime_flow` | 12 | page, run | Prime flow, mm³/s. |
 | `prime_rest` | 1 | page, run | Pause after the prime, s. |
-| `prime_steady` | 0 | page, run | 1 = after `prime_length` keep priming in 1 s pieces while the load cell watches the pushing force, until it stops rising (two pieces in a row within 3 %). For a nozzle that starts empty. |
+| `prime_steady` | 1 | page, run | 1 = after `prime_length` keep priming in 1 s pieces while the load cell watches the pushing force, until it stops rising (two pieces in a row within 3 %). For a nozzle that starts empty. |
 | `prime_max` | 100 | page, run | With `prime_steady: 1`: most filament the whole prime may use, mm. Counts toward `max_filament` (raise it to about 500 with the defaults). |
 | `max_filament` | 400 | page, run | Filament limit per test, mm. A test that could exceed it is refused. |
 

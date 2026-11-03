@@ -61,7 +61,7 @@ Each PA value is one recording: a slow lead-in, then `cycles` fast + slow pulses
 | Lead-in | 1.0 s slow | Sets the slow level |
 | Fast leg | 12 mm³/s, 0.6 s | The pressure step |
 | Slow leg | 1.8 mm³/s, 1.0 s | The edge that is measured |
-| Pulses | 6, first skipped | The first pulse starts from rest and is not typical |
+| Pulses | 6, first skipped (default now 10) | The first pulse starts from rest and is not typical |
 | Per PA value | 10.9 s | 6 × (0.6 + 1.0) + lead-in |
 
 With the push method (default) all moves are extrude-only at the test position. The nozzle does not move, so the
@@ -172,10 +172,10 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 
 | Step | Rule |
 |---|---|
-| 1. Reference | Measure PA 0 (repeated like below if the step varies; repeats do not count toward `max_values`) |
+| 1. Reference | Measure PA 0, once. An empty nozzle is filled before it by `prime_steady` (on by default); if PA 0's pressure is still rising the result gets a warning |
 | 2. Upper limit | Measure `pa_max`. Area balance still below 0: add `upper_step` and repeat. Past `pa_limit`: the test fails |
 | 3. Estimate | A line through the area balances so far gives the crossing |
-| 4. Beside it | Count tested values within 0.015 above and below the crossing. On the side with fewer (the higher side first), measure crossing ± max(0.003, 5 %). New crossing, repeat |
+| 4. Beside it | Count tested values within 0.015 above and below the crossing. On the side with fewer (the higher side first) measure a value about 0.004 from the crossing for the first one on that side, about 0.010 for the second, never closer than 0.003 to a tested value. New crossing, repeat. The wide spread makes the line surer |
 | 5. Stop | Two values on each side within 0.015, or `max_values` (7) different PA values tested |
 
 ### Steps, PIRO-EDGE
@@ -273,6 +273,15 @@ the PA where the two are equal, after the speed-up and after the slow-down toget
 
 **Per PA value:** the mean balance of its pulses. Repeats are pooled.
 
+**The ±.** Two estimates, the larger is used (at least 0.0003):
+
+| Estimate | How |
+|---|---|
+| From the line | How far the line could move, given how noisy one value's mean is: the pulse noise of all values pooled, or how far the points miss the line when that is larger. Every value counts the same |
+| Bootstrap | The pulses of every value drawn again at random 500 times; the spread of the crossings |
+
+Leaving one value out at a time (jackknife) is not used for the ±: with four values, one noisy value tilts a line through the other three a lot. It is kept as a warning instead (below).
+
 **Result:** near the answer the balance grows in a straight line with PA. A least squares line through the values
 tested beside the answer crosses 0 at the result. The two aiming values, PA 0 and `pa_max` (plus any upper steps),
 are left out unless one lies within 0.015 of the crossing: far from the answer the balance bends. With fewer than
@@ -285,7 +294,7 @@ three values left, and on runs without stored search stages, every value except 
 | Values in the line | 0.055, 0.059, 0.063, 0.067, 0.073 (0 and 0.1 left out) |
 | Line | R² 0.985 |
 | **Crossing** | **0.0659** |
-| Jackknife over PA values | 0.00055 |
+| From the line and the pulse noise | 0.00088 |
 | Bootstrap over pulses (500) | 0.00096 |
 | **±** | the larger, at least 0.0003: **0.0010** |
 | Grade | 0.0010 ≤ max(0.0015, 4 % of 0.0659): **good** |
@@ -299,7 +308,9 @@ At 12 mm³/s the balance stays straight and the result hardly changes (Run 47: 0
 
 | Warning | When |
 |---|---|
-| Area line not straight | R² below 0.95 |
+| Area line not straight | R² below 0.95 **and** the points miss the line by more than their own pulse noise explains (χ² above its 99 % limit). A couple of noisy pulses alone do not trigger it |
+| One value moves the result by … | leaving a single value out moves the result by more than 2 × ± and more than the good limit: one value decides the answer |
+| Pressure still rising at PA 0 | PA 0's pressure step grew more than 35 % across its pulses: the nozzle was still filling. Use `prime_steady` |
 | Fewer than 2 values within 0.015 above / below the result | the crossing is not surrounded by tested values |
 | Speed-up and slow-down areas disagree | the crossings of the rise alone and the fall alone differ by more than max(0.006, 10 %) |
 

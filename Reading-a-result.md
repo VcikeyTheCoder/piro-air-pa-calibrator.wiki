@@ -42,7 +42,9 @@ Each warning lowers the grade by one step.
 | One value above the edge; fit not verified | Only one dipping value near the edge | Run again; the search normally adds a second |
 | Gap between clean … and dip … | Large gap around the edge | Run again, or lower `upper_step` |
 | Rise edge … below the fall edge | Speed-up overshoot starts below the slow-down dip | Check pulse settings and `pressure_advance_smooth_time` |
-| Area line not straight (R² …) | PIRO-AREA: the balances do not lie on a line | Repeat; check for filament slip |
+| Area line not straight (R² …) | PIRO-AREA: the balances bend away from a line, by more than the pulse noise explains | Repeat; check for filament slip |
+| One value moves the result by … | PIRO-AREA: leaving one value out moves the result a lot | Run again |
+| Pressure still rising at PA 0 … | PIRO-AREA: the nozzle was still filling at the start | Set `prime_steady: 1` |
 | Fewer than 2 values within 0.015 … the result | PIRO-AREA: the crossing is not surrounded by tested values | Raise `max_values`, or run again |
 | Speed-up and slow-down areas disagree | PIRO-AREA: the two edges alone cross far apart | Check pulse settings and the load cell mounting |
 
