@@ -14,7 +14,12 @@ In Mainsail: **Settings → Webcams → Add webcam**
 | URL Stream | `/loadcell/mini.html` |
 | Service | HTML Iframe |
 
-Then place the webcam panel on the dashboard.
+Then place the webcam panel on the dashboard. To see it next to your chamber camera, pick **ALL** in the
+Webcam panel's camera menu.
+
+In a small tile (up to about 380 px tall, like a 4:3 tile beside another camera) the page switches to a
+compact layout: the steps become dots (names on hover), the numbers sit in one row and the graph takes the
+rest. Opened in its own browser tab it uses the full layout.
 
 ## What it shows
 
