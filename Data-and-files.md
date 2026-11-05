@@ -9,16 +9,23 @@
     seg_000.json     one recording per PA value: times, forces, markers
     seg_001.json
     ...
+  index.json         one row per run: makes the History list fast (rebuilt if missing)
+  sensor_state.json  the Eddy's sign
   themes/
     ocean.json       custom themes
 ```
+
+Every file is written to a temporary file, flushed to disk and then renamed, so a power cut leaves the old file
+or the new one, never half of one. Runs left *running* by a crash or restart are marked *interrupted* when
+Klipper starts. Imported files are checked field by field: numbers must be numbers, text is cut short.
 
 | File | Contents |
 |---|---|
 | `meta.json` | Filament, nozzle temperature, settings, smooth time, per-PA scores, search steps, result, pick, notes |
 | `seg_NNN.json` | `t` (s), `f` (g or counts), sample rate, `markers` (slow / fast phases), PA, stage |
 
-Runs from older versions are re-analysed with PIRO-EDGE when first opened.
+Runs from older versions are re-analysed once when first opened (in the background, not while a test runs).
+A run with two sensors stores the second one in each `seg_NNN.json` under `channels`.
 
 ## Export and import
 

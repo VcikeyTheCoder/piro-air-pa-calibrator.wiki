@@ -4,6 +4,17 @@ All options live in `[pa_loadcell]` in `pa_loadcell.cfg`. Options marked **page*
 **Settings** on the Load Cell page. Options marked **run** can be overridden per test with `PA_LOADCELL_TEST`
 parameters (upper case, e.g. `FAST_FLOW=10`).
 
+## Sensor
+
+| Option | Default | Edit | Description |
+|---|---|---|---|
+| `sensor` | load_cell | file | `load_cell`, `eddy` (a BTT Eddy reading nozzle pressure) or `both` (record both in every run and compare). Restart Klipper after a change |
+| `primary` | load_cell | file | With `sensor: both`: the sensor whose result is used and applied. The other one's result is shown next to it, never applied |
+| `load_cell` | load_cell_probe | file | Your `[load_cell]` or `[load_cell_probe]` section |
+| `eddy` | pa_eddy | file | `pa_eddy` (the `[pa_eddy]` section below), or `probe_eddy_current NAME` if the Eddy is already your Z probe |
+
+See [BTT Eddy as a pressure sensor](BTT-Eddy) for wiring, mounting and the `[pa_eddy]` section.
+
 ## Search
 
 | Option | Default | Edit | Description |
@@ -36,14 +47,14 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 
 Two independent choices:
 
-- **Mode** is the algorithm that judges the force curve.
+- **Mode** is the rule that judges the force curve.
 - **Method** is how each PA value is applied to the extruder.
 
 | Option | Default | Edit | Description |
 |---|---|---|---|
-| `mode` | area | page, run (`MODE`) | `area`: PIRO-AREA, the PA where the gap after every speed change and the overshoot have the same area. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down |
-| `area_window` | 0.15 | page, run | Area: seconds of force summed after every speed change |
-| `max_values` | 7 | page, run | Area: most PA values one search tests (3 to 14) |
+| `mode` | fall | page, run (`MODE`) | `fall`: PIRO-FALL, the PA where the area after the slow-down is 0 (no lag, no dip). `area`: PIRO-AREA, the PA where the gap after every speed change and the overshoot have the same area, speed-up and slow-down together. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down. Every run computes all three; the mode picks the one that is used |
+| `area_window` | 0.15 | page, run | Fall and area: seconds of force summed after every speed change |
+| `max_values` | 7 | page, run | Fall and area: most PA values one search tests (3 to 14) |
 | `method` | push | page, run (`METHOD`) | `push`: no XY motion; extrude-only moves follow exactly what Klipper's own PA does on a line with the same filament per mm and `test_accel`, with Klipper's smoothing. `klipper`: Klipper's own PA on a short back-and-forth XY line |
 | `move_axis` | Y | page, run | Line axis for the klipper method |
 | `test_accel` | 5000 | page, run | Toolhead accel, mm/s², capped at `max_accel`. Klipper method: the line's accel. Push: the accel of the line it copies |
@@ -53,9 +64,10 @@ Two independent choices:
 
 ![Method settings](images/ui-settings-method.png)
 
-See [PIRO-AREA](How-PIRO-EDGE-works#piro-area), [The push method](How-PIRO-EDGE-works#the-push-method) and
-[Klipper method](How-PIRO-EDGE-works#klipper-method). `install.sh` moves an untouched `mode: fit` to `area` and an
-untouched `method: klipper` (the earlier default) to `push`.
+See [PIRO-FALL](How-PIRO-EDGE-works#piro-fall), [PIRO-AREA](How-PIRO-EDGE-works#piro-area),
+[The push method](How-PIRO-EDGE-works#the-push-method) and [Klipper method](How-PIRO-EDGE-works#klipper-method).
+`install.sh` moves an untouched `mode: fit` or `mode: area` (earlier defaults) to `fall`, also in `pa_auto.cfg`, and an
+untouched `method: klipper` to `push`. A mode you set to `edge` stays.
 
 Older files with `pa_method:` or `pick:` are renamed by `install.sh`; the command parameters `PA_METHOD` and
 `PICK` still work.

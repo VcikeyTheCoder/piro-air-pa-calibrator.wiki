@@ -92,8 +92,9 @@ All targets are kept inside the axis limits.
 
 ## Variables
 
-At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it. A copy from an
-earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `area` (`fit` is read as
+At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it. The one change it
+makes: `variable_mode: "area"` (the earlier default) becomes `"fall"`, with a backup in `pa_auto.cfg.bak-pa_loadcell`. A copy from an
+earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `fall` (`fit` is read as
 `area`), or copy the new file from `~/piro-air-pa-calibrator/klipper/pa_auto.cfg`.
 After editing, `FIRMWARE_RESTART`.
 
@@ -105,7 +106,7 @@ After editing, `FIRMWARE_RESTART`.
 | | `pos_z` | 15 | mm |
 | | `travel_speed` | 200 | mm/s |
 | `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
-| | `mode` | area | `area` or `edge` |
+| | `mode` | fall | `fall`, `area` or `edge` |
 | | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
 | | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
 | | `line_axis` | Y | klipper method: X or Y |

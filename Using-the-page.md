@@ -64,10 +64,15 @@ The summary turns red when a value cannot work on this printer, for example a fa
 
 ![History](images/ui-history.png)
 
-Every run with its result. **All / Tests / Recordings** filters the list; the search field matches name,
-filament and notes. **Import run** loads a `.palc.json` file.
+The selected run's result and analysis sit at the top; the run list is below. History opens on the newest run.
+Click a run in the list to show it on top; **Collapse** folds the top panel when you only want to browse.
+Each part of the analysis is explained in [Reading a result](Reading-a-result).
 
-Open a test run for its result and analysis. Each part is explained in [Reading a result](Reading-a-result).
+![Run list](images/ui-history-list.png)
+
+**All / Tests / Recordings** filters the list; the search field matches name, filament and notes.
+**Import run** loads a `.palc.json` file and shows it on top. A run cut off by a power loss or restart shows
+**Interrupted**.
 
 ![All PA values](images/ui-thumbs.png)
 

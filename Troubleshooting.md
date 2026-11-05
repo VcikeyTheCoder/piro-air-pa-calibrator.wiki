@@ -52,6 +52,17 @@
 | Different results for the same filament | Compare in [Compare](Using-the-page#compare). Changes of more than the ± usually mean a temperature or hardware change |
 | Result close to 0 | See [Limits](How-PIRO-EDGE-works#limits) |
 
+## Eddy sensor
+
+| Message | Cause | Fix |
+|---|---|---|
+| No Eddy sensor found | `sensor: eddy` or `both` without a `[pa_eddy]` section, or `eddy:` names the wrong section | Add `[pa_eddy]` ([BTT Eddy](BTT-Eddy)) or set `eddy: probe_eddy_current NAME` |
+| Invalid ldc1612 id | Klipper cannot talk to the chip | Check `i2c_mcu`, `i2c_bus` and the wiring |
+| [pa_eddy] uses the same Eddy chip as [probe_eddy_current ...] | Two sections drive one chip | Remove `[pa_eddy]`, set `eddy: probe_eddy_current NAME` |
+| Eddy reading barely changes when pushing | The coil-to-target gap does not change with nozzle pressure | Check the mount, the target and its distance |
+| Eddy reads lower with pressure, sign flipped | Normal on the first run; remembered after | Nothing |
+| ... dropped N % of its samples | The sensor's data did not arrive (USB / CAN load, wiring) | Check the connection; a short gap is fine, more than 5 % in one PA value stops the test |
+
 ## Asking for help
 
 Export the run (**Export run** in History) and attach the `.palc.json` file. Include the output of

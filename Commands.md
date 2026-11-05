@@ -8,7 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
-  [MODE=area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [MODE=fall|area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
   [LINE_LENGTH=<mm>] [LINE_DIR=-1|0|1]
   [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```

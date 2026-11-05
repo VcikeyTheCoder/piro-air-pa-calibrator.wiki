@@ -7,8 +7,9 @@ reasoning behind each step see [How PIRO-EDGE works](How-PIRO-EDGE-works).
 
 ![Result card](images/ui-answer-area.png)
 
-The label after *Pressure advance* says which rule gave the number: **PIRO-AREA** (default) or **PIRO-EDGE**. The
-other rule's value is shown under the number. The card above is Run 42 as PIRO-AREA; the tables below walk
+The label after *Pressure advance* says which rule gave the number: **PIRO-FALL** (default), **PIRO-AREA** or
+**PIRO-EDGE**. The other rules' values on the same data are shown under the number. With `sensor: both` the
+second sensor's own result is shown too, marked *compared, not applied*. The card above is Run 42 as PIRO-AREA; the tables below walk
 through Run 7, an edge run.
 
 ![Result](images/ui-result.png)

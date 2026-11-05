@@ -168,7 +168,9 @@ The test does not sweep a fixed list. It picks each next value from what it has 
 
 ![Search](images/fig-search.png)
 
-### Steps, PIRO-AREA
+### Steps, PIRO-FALL and PIRO-AREA
+
+PIRO-FALL uses the fall area wherever the table says area balance.
 
 | Step | Rule |
 |---|---|
@@ -251,9 +253,20 @@ var(edge) = (var(a) + edge² · var(b) + 2 · edge · cov(a, b)) / b²
 | Range | edge kept between last clean − gap and first dip | inside |
 | **Result** | | **± 0.00075** |
 
+## PIRO-FALL
+
+PIRO-FALL is the default mode (`mode: fall`). It uses the same pulses, the same per-pulse areas and the same
+search and line as PIRO-AREA below, with one difference: each pulse's value is its **fall** area alone, the area
+after the slow-down. Too little PA leaves the force above its new slow level for a while (a lag, negative);
+too much makes it dip below (positive). The answer is where the line through the fall areas crosses 0.
+
+Every run also computes PIRO-AREA (rise + fall) and PIRO-EDGE on the same data; History shows them under
+*Other rules, same data*. On the recorded runs the fall result had the smallest ± and sat 0.001 to 0.002 below
+PIRO-AREA.
+
 ## PIRO-AREA
 
-PIRO-AREA is the default mode (`mode: area`). After a speed change the force should step straight to its new
+PIRO-AREA (`mode: area`). After a speed change the force should step straight to its new
 level. Too little PA leaves a **gap**: the force arrives late. Too much PA makes it **overshoot**. PIRO-AREA picks
 the PA where the two are equal, after the speed-up and after the slow-down together.
 
