@@ -30,6 +30,14 @@ rest. Opened in its own browser tab it uses the full layout.
 | PA now, Value, Estimate | The PA value being measured, its number, the current estimate of the answer |
 | Last result | The last finished test: PA ± and grade |
 | Graph | The sensor (solid), the extruder command (dotted), PA changes (dashed). **3 s / 5 s / 10 s** sets the window; the choice is remembered in this browser |
+| Smoothing | **Raw**, 10, 20 or 40 ms: a moving average on this graph only (tests and probing use the raw samples). Remembered in this browser |
+
+## While probing
+
+With `[piro_tap]`, the window switches to the probe while a probe command runs (and for 15 s after): the tap
+number, the last Z, its quality, the Eddy rate and why a tap was repeated. The graph shows the Eddy live.
+
+![Mini window while probing](images/ui-mini-probe.png)
 
 It only reads: nothing on it starts, changes or cancels a test. Mainsail's own **Cancel** waits until
 `PA_AUTO` finishes (Klipper runs it as one command); cancel from the PIRO-EDGE page instead.

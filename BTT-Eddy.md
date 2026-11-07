@@ -23,9 +23,24 @@ pressure pushes on the hotend, for example on a flexure. PIRO-EDGE uses the raw 
 
 3. Restart Klipper, then run `LDC_CALIBRATE_DRIVE_CURRENT CHIP=pa_eddy` once and `SAVE_CONFIG`.
 
-`[pa_eddy]` starts Klipper's own LDC1612 driver; it does not make the Eddy a probe. If the same Eddy already is
-your Z probe (`[probe_eddy_current NAME]`), do not add `[pa_eddy]`; set `eddy: probe_eddy_current NAME` instead.
-Klipper refuses a `[pa_eddy]` on the same chip as a `[probe_eddy_current]`.
+`[pa_eddy]` starts Klipper's own LDC1612 driver; it does not make the Eddy a probe. To also probe the bed with
+the nozzle, use `[piro_tap]` instead (same I2C options, `eddy: piro_tap`): see [PIRO-TAP probe](PIRO-TAP-probe).
+If the same Eddy already is a Klipper eddy probe (`[probe_eddy_current NAME]`), add neither; set
+`eddy: probe_eddy_current NAME`. Klipper refuses two of these sections on one chip.
+
+## Sample rate
+
+Klipper reads the LDC1612 at 400 samples per second. `[pa_eddy]` and `[piro_tap]` change the rate per job:
+
+| Job | Option | Default |
+|---|---|---|
+| PA test | `pa_rate` | 400 |
+| Live graph only | `idle_rate` | 100 |
+| Probing (`[piro_tap]`) | `probe_rate` | 400 |
+
+A lower rate gives finer steps and less noise per sample (about 6 Hz steps at 100/s, 23 Hz at 400/s), a higher
+rate shows faster changes. The chip only changes rate while it is stopped, so the stream restarts for a moment
+when a test or a probe starts and ends. The Eddy is only started after Klipper is ready.
 
 ## What the plugin does with the reading
 

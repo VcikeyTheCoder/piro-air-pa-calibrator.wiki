@@ -1,0 +1,224 @@
+# PIRO-TAP probe
+
+PIRO-TAP turns the BTT Eddy that senses nozzle pressure into a Klipper Z probe that touches the bed with the
+nozzle. It is its own part of this repository (folder `piro_tap/`): install it alone or together with the PA
+calibrator. It works with everything that uses `[probe]`: `PROBE`, `PROBE_ACCURACY`, `G28` with
+`probe:z_virtual_endstop`, `BED_MESH_CALIBRATE`, `Z_TILT_ADJUST`, `QUAD_GANTRY_LEVEL` and
+`SCREWS_TILT_CALCULATE`.
+
+Everything is in **Hz**: the change of the Eddy frequency from a tare taken just before each touch.
+
+![Probe tab](images/ui-probe.png)
+
+## How a touch works
+
+| Step | What happens |
+|---|---|
+| Tare | Before **every** touch (every probe point, retry and homing touch): the Eddy frequency over `tare_time` with the nozzle in the air is the zero. Too noisy, or far from the last free-air value (nozzle already pressed): the touch stops before moving |
+| Down | Z moves down. The EBB's MCU filters every sample (Klipper's `trigger_analog`, low-pass `lowpass_hz`) and stops Z the moment the pressure passes `trigger_hz`. Past `force_limit_hz` (2000 Hz) the move stops with an error. The limit is only armed during this move, never in PA tests |
+| Dwell | The nozzle stays pressed for `dwell_time` |
+| Pullback | Z lifts the fixed `pullback_distance` (0.2 mm) slowly and continuously, at 4 samples per micron (0.1 mm/s at 400 samples/s) |
+| Z | While lifting, the pressure falls in a straight line, then stays flat once the nozzle leaves the bed. Z of contact is where the two lines meet (the method of Kalico's load cell probe). The fit uses all the pullback samples, so Z is finer than the sample spacing |
+| Score | The touch is checked for ooze and scored 0 to 100 %. A poor touch is repeated (`tap_retries`) |
+
+The stop happens on the MCU, so there is no Pi delay, and Z does not depend on when the trigger fired.
+
+## Install
+
+From the repo folder on the Pi:
+
+| Command | Installs |
+|---|---|
+| `bash install.sh` | Asks the first time: PA calibrator, PIRO-TAP, or both. Later runs keep the choice |
+| `bash install.sh --probe` | PIRO-TAP only. The page shows only the Probe tab |
+| `bash install.sh --both` | Both |
+| `bash install.sh --pa` | PA calibrator only |
+| `bash install.sh --uninstall` | Everything (your config files are kept) |
+
+The installer links `piro_tap` and `piro_eddy.py` (the Eddy sample hub, shared with the PA calibrator) into
+Klipper, copies `piro_tap.cfg` to your config folder with `[piro_tap]` commented out, and adds
+`[include piro_tap.cfg]` to `printer.cfg`. It refuses to remove the probe while `[piro_tap]` is still active in
+your config, so Klipper always starts.
+
+## Setup
+
+1. Wire the Eddy to the toolboard's I2C pins. If you have a `[pa_eddy]` section on the same Eddy, remove it
+   (one Eddy, one section) and set `eddy: piro_tap` in `[pa_loadcell]`.
+2. Remove every other probe (`[probe]`, `[load_cell_probe]`, `[probe_eddy_current]`, ...): Klipper allows one.
+3. In `[stepper_z]`:
+
+   ```
+   endstop_pin: probe:z_virtual_endstop
+   position_min: -2
+   homing_speed: 5
+   second_homing_speed: 2
+   homing_retract_dist: 5
+   ```
+
+4. In `piro_tap.cfg`, uncomment `[piro_tap]` and set `i2c_mcu` and `i2c_bus`. Leave `trigger_hz`,
+   `pressure_sign`, `drift_filter_hz`, `thermal_coeff` and `reg_drive_current` commented there: `SAVE_CONFIG`
+   writes them, and Klipper refuses `SAVE_CONFIG` for values set in an included file.
+5. `FIRMWARE_RESTART`. Home X and Y, put the nozzle (clean) about 5 mm above the bed, then:
+
+   | Command | Sets |
+   |---|---|
+   | `LDC_CALIBRATE_DRIVE_CURRENT CHIP=piro_tap` | `reg_drive_current` |
+   | `PIRO_TAP_CALIBRATE MODE=THRESHOLD` | `trigger_hz` = 3 × noise, then one touch for `pressure_sign` |
+   | `SAVE_CONFIG` | writes them |
+
+   The touch of `MODE=THRESHOLD` needs Z homed. The very first time, set Z by hand
+   (`SET_KINEMATIC_POSITION Z=5`) with the nozzle 5 mm above the bed.
+6. Check: `G28`, then `PROBE_ACCURACY SAMPLES=10`.
+
+**Firmware:** the Pi and the board the Eddy is wired to need Klipper v0.13.0-496 or newer with LDC1612 support.
+If the board's firmware is older, Klipper stops at start with a message naming the board: update and flash it.
+
+## Trigger: 3 × noise
+
+`PIRO_TAP_CALIBRATE MODE=THRESHOLD` takes a tare first, then watches the Eddy for 3 s (`DURATION=`) through the
+same filter the MCU trigger uses. Noise = the largest value minus the lowest value (peak to peak).
+`trigger_hz` = 3 × noise. Using the full swing, not the standard deviation, keeps noise from ever reaching the
+trigger.
+
+## Z homing
+
+`G28` homes Z through Klipper's own homing code (`probe:z_virtual_endstop`). Klipper asks the probe twice:
+
+| Klipper's step | PIRO-TAP |
+|---|---|
+| First home at `homing_speed` (5 mm/s) | 2 touches, each with its tare and pullback. They find the bed |
+| Retract `homing_retract_dist` | |
+| Second home at `second_homing_speed` (2 mm/s) | 2 touches. Z = their average. If they differ by more than `home_tolerance` (0.01 mm), it touches again (up to `tap_retries` more pairs), then stops with an error |
+
+Each touch's speed is in the Probe tab. The nozzle temperature of this homing is the reference for the thermal
+offset.
+
+## Nozzle thermal expansion
+
+A hot nozzle is longer: it touches the bed earlier. PIRO-TAP measures how much and corrects Z once before a
+print.
+
+**Calibrate** (homed, nozzle over the middle of the bed, bed temperature fixed):
+
+```
+PIRO_TAP_THERMAL_CALIBRATE START=0 END=200 STEP=50
+SAVE_CONFIG
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `START` | 0 | First temperature. 0 = heater off: it waits until the nozzle stops cooling |
+| `END` | 200 | Last temperature. Choose what you are comfortable with |
+| `STEP` | 50 | Step between temperatures |
+| `SETTLE` | 20 | Seconds to wait after each temperature is reached |
+| `SAMPLES` | 3 | Touches averaged at each temperature |
+| `LIFT` | 5 | mm the nozzle is raised while heating |
+
+At each temperature: heat, wait `SETTLE`, touch `SAMPLES` times. A straight line through (temperature, Z) gives
+the growth per °C, staged as `thermal_coeff` for `SAVE_CONFIG`. Static only: it does not measure how fast the
+nozzle follows the heater. The heater goes back to its old target at the end, also after an error.
+
+The **Probe** tab shows the measured points and the predicted line:
+
+![Nozzle growth](images/ui-probe-thermal.png)
+
+**Apply** in PRINT_START, after `G28` (and the mesh), before the first layer, with the slicer's first layer
+nozzle temperature:
+
+```
+PIRO_TAP_THERMAL_APPLY TEMP={params.EXTRUDER_TEMP}
+```
+
+Offset = `thermal_coeff` × (TEMP − nozzle temperature at the last Z homing), applied as a G-code Z offset. It
+replaces the offset from the last time, so nothing builds up from print to print, and it never changes during a
+print. Home and mesh at the same nozzle temperature: PIRO-TAP warns if a mesh is probed more than 5 °C away from
+the homing temperature. `PIRO_TAP_THERMAL_APPLY RESET=1` removes the offset.
+
+## Settings
+
+| Option | Default | What it does |
+|---|---|---|
+| `trigger_hz` | none | Pressure (Hz from the tare) that stops Z. Set by `MODE=THRESHOLD` |
+| `force_limit_hz` | 2000 | Past this the probing move stops with an error |
+| `pressure_sign` | auto | `up` / `down`: which way pressure moves the frequency. `auto` triggers on either direction |
+| `pullback_distance` | 0.2 | mm lifted slowly after each touch (fixed) |
+| `pullback_samples_per_um` | 4 | Pullback speed = probe rate / (this × 1000) |
+| `pullback_speed` | 0 | mm/s, overrides the line above when not 0 |
+| `dwell_time` | 0.1 | s pressed before the pullback |
+| `speed` / `lift_speed` | 5 / speed | mm/s down / up (probe points; homing uses `[stepper_z]`'s speeds) |
+| `samples`, `sample_retract_dist`, `samples_result`, `samples_tolerance`, `samples_tolerance_retries` | Klipper's | As for any Klipper probe |
+| `z_offset` | 0 | As any probe's `z_offset` |
+| `home_tolerance` | 0.01 | mm the two slow homing touches must agree within |
+| `probe_rate` / `pa_rate` / `idle_rate` | 400 / 400 / 100 | Eddy samples per second while probing / in a PA test / for the live graph |
+| `tare_time` | 0.1 | s of samples for each tare |
+| `lowpass_hz`, `lowpass_order` | 25, 2 | Noise filter on the MCU before the trigger |
+| `drift_filter_hz` | 0 | Slow high-pass against drift. Set by `MODE=DRIFT` |
+| `tap_retries` | 2 | Poor or failed touches are repeated, `retry_lift` (1 mm) higher |
+| `min_quality` | 40 | % below which a touch is repeated. After the retries the best valid touch is used, with a note |
+| `max_probe_temp` | 0 | °C, refuse to probe hotter (0 = no limit; the thermal calibration ignores it) |
+| `max_noise_hz` | 0 | Largest raw noise (SD) allowed in the tare, 0 = `trigger_hz` |
+| `thermal_coeff` | 0 | mm per °C. Set by `PIRO_TAP_THERMAL_CALIBRATE` |
+| `data_dir` | `~/printer_data/piro_tap` | Saved touches (`taps/`) and calibration results |
+
+## Sample rate
+
+The LDC1612 only changes rate while its stream is stopped, so the stream restarts for a moment when a job starts
+or ends (the method of OznLab's PA Sensei). Probing uses `probe_rate`, a PA test `pa_rate`, the live graph
+`idle_rate`. If another program reads the Eddy at the same time, the rate is left alone and `PIRO_TAP_STATUS`
+says why. `PIRO_TAP_SET_RATE PROBE= PA= IDLE=` changes the rates until the next restart.
+
+## Ooze and touch quality
+
+Each touch is fitted with five lines (approach, press, dwell, release, free air). Ooze between the nozzle and the
+bed changes them:
+
+| Check | Clean touch | Oozing nozzle |
+|---|---|---|
+| Before contact | flat at 0 | pressure rises early (soft blob) |
+| Sank while pressed | under 5 % | the plastic squeezes out: pressure sinks |
+| Release vs press | same slope | softer release |
+| After lift-off / baseline | back to 0 | stays pressed or shifted |
+
+A touch that cannot be used gets a reason instead of a score:
+
+| Code | Meaning |
+|---|---|
+| `TAP_SHAPE_INVALID` | No clear press and release |
+| `BREAK_CONTACT_TOO_LATE` | Still in contact at the end of the pullback: raise `pullback_distance` |
+| `BREAK_CONTACT_TOO_EARLY` | Contact broke at once: almost no press |
+| `TAP_CHRONOLOGY` | Events out of order |
+| `INSUFFICIENT_Z_TRAVEL` | The pullback moved less than planned |
+| `TOO_FEW_SAMPLES` | The Eddy sent too few samples |
+
+![Oozing touch](images/ui-probe-ooze.png)
+
+`PIRO_TAP_CALIBRATE MODE=QUALITY` touches 10 times on a clean nozzle and scales the checks to your printer.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `PIRO_TAP_STATUS` | Rate, trigger, pullback, thermal, errors and the last touch |
+| `PIRO_TAP_CALIBRATE MODE=THRESHOLD [DURATION=3] [TAP=1]` | Tare, noise, `trigger_hz` = 3 × noise, then `pressure_sign` |
+| `PIRO_TAP_CALIBRATE MODE=DRIFT [DURATION=10]` | Drift per second; suggests `drift_filter_hz` |
+| `PIRO_TAP_CALIBRATE MODE=QUALITY [SAMPLES=10]` | Ooze check limits from clean touches |
+| `PIRO_TAP_THERMAL_CALIBRATE [START=0] [END=200] [STEP=50] [SETTLE=20] [SAMPLES=3] [LIFT=5]` | Nozzle growth per °C |
+| `PIRO_TAP_THERMAL_APPLY TEMP= [REF=] [RESET=1]` | Thermal Z offset before a print |
+| `PIRO_TAP_TEST [TAPS=3] [TIMEOUT=30]` | Press the nozzle up by hand; checks the trigger without moving |
+| `NOZZLE_CLEAN_CHECK [CLEAN=3] [MAX_TAPS=12] [SPREAD=0.01] [MIN_QUALITY=60]` | Touches until 3 clean touches agree; an error if the nozzle stays dirty |
+| `PIRO_TAP_SET_RATE [PROBE=] [PA=] [IDLE=]` | Sample rates until restart |
+
+`PROBE`, `PROBE_ACCURACY` and the mesh commands also take `TRIGGER_HZ=`, `FORCE_LIMIT_HZ=`, `TAP_RETRIES=` and
+`MIN_QUALITY=` for one run.
+
+## Safety
+
+| Guard | Where |
+|---|---|
+| `force_limit_hz` | On the MCU, only during the probing move: it stops the sample the pressure passes it |
+| No Eddy samples during the move | On the MCU: the move stops after 3 missing samples |
+| Already pressed / noisy tare | Before every touch |
+| `max_probe_temp` | Before every touch |
+| Homing touches disagree | Error after the extra pairs, Z is not set |
+| Start-up | The Eddy starts only after Klipper is ready. A start failure is shown in `PIRO_TAP_STATUS` and on the page |
+| Any error | Becomes a normal Klipper error: the move stops, the sample rate goes back to idle, Klipper keeps running |

@@ -36,6 +36,18 @@ the part of the graph in view.
 | **Record** | Save a recording (named with the field next to it) |
 | **Mark** | Add a note to the recording |
 | **Tare** | Zero the load cell (`LOAD_CELL_TARE`) |
+| **Smoothing** | Off, 10, 20, 40 or 80 ms moving average on the graph only. Min, Max, Mean, Noise σ, recordings, tests and probing keep the raw samples. Remembered in this browser |
+
+![Smoothing](images/ui-live-smoothing.png)
+
+## Probe
+
+Shown when `[piro_tap]` is configured (with the probe-only install it is the only tab). The last 200 touches of
+the PIRO-TAP probe: position, Z, quality, nozzle temperature and why a touch was not used. Pick one to see its
+pressure curve with the fitted lines (approach, press, release, free air) and where the contact broke.
+**Newest** follows new touches during a mesh. **Nozzle growth** shows the thermal calibration: measured points
+and the predicted line, the coefficient in use, the last homing temperature and the offset applied. See
+[PIRO-TAP probe](PIRO-TAP-probe).
 
 ## PA test
 

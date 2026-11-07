@@ -25,6 +25,8 @@ tests/                 tests and the offline page
 python3 tests/test_backend.py                             # module, search, analysis
 python3 tests/test_ui_backend.py                          # Settings and theme backend
 KLIPPER_DIR=~/klipper python3 tests/test_real_klipper.py  # against Klipper's load cell code
+python3 tests/test_safety_eddy.py                         # Eddy path, crash safety
+KLIPPER_DIR=~/klipper python3 piro_tap/tests/test_piro_tap.py   # PIRO-TAP: filters, fit, hub, homing, thermal
 ```
 
 ## Offline page

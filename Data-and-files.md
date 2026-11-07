@@ -26,6 +26,17 @@ Klipper starts. Imported files are checked field by field: numbers must be numbe
 
 Runs from older versions are re-analysed once when first opened (in the background, not while a test runs).
 A run with two sensors stores the second one in each `seg_NNN.json` under `channels`.
+PIRO-TAP keeps its own folder:
+
+```
+~/printer_data/piro_tap/
+  piro_tap_state.json  quality limits (MODE=QUALITY) and the last thermal calibration (points and line)
+  taps/
+    tap_000123.json    one touch: X, Y, Z, quality, nozzle °C, speed, its samples and fitted lines
+```
+
+The last 400 touches are kept; older ones are deleted. Touch files are written without waiting for the disk, so a
+mesh is not slowed down (a power cut can lose the last few).
 
 ## Export and import
 

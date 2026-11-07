@@ -16,15 +16,28 @@ git clone https://github.com/VcikeyTheCoder/piro-air-pa-calibrator.git
 cd piro-air-pa-calibrator && bash install.sh
 ```
 
+The repository has two parts. The installer asks the first time which to install, and later runs (updates)
+keep the choice:
+
+| Command | Installs |
+|---|---|
+| `bash install.sh --pa` | PA calibrator (PIRO-EDGE) |
+| `bash install.sh --probe` | [PIRO-TAP probe](PIRO-TAP-probe) only |
+| `bash install.sh --both` | Both |
+
+The choice is stored in `.install_mode` in the repo folder. Running with another option switches: the part you
+leave out is unlinked and its include removed (not while its section is still active in your config).
+
 The installer:
 
 | Step | Result |
 |---|---|
-| Links the Klipper module | `~/klipper/klippy/extras/pa_loadcell` |
+| Links the Klipper modules | `~/klipper/klippy/extras/piro_eddy.py` (shared Eddy hub), plus `pa_loadcell` and `pa_eddy.py` (PA) and/or `piro_tap` (probe) |
+| PIRO-TAP config | `~/printer_data/config/piro_tap.cfg` with `[piro_tap]` commented out, `[include piro_tap.cfg]` |
 | Installs the config | `~/printer_data/config/pa_loadcell.cfg`, `[include pa_loadcell.cfg]` in `printer.cfg` |
 | Installs the auto PA macro | `~/printer_data/config/pa_auto.cfg` (only when missing, never overwritten), `[include pa_auto.cfg]` |
 | Detects the load cell | sets `load_cell:` to your `[load_cell]` / `[load_cell_probe]` section |
-| Adds the page | **Load Cell** in the Mainsail sidebar, nginx route `/loadcell/` |
+| Adds the page | **Load Cell** (or **PIRO-TAP** for the probe only) in the Mainsail sidebar, nginx route `/loadcell/` |
 | Adds the update entry | Moonraker update manager (Machine page) |
 | Restarts | Klipper, Moonraker, nginx |
 

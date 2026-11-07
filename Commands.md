@@ -113,3 +113,9 @@ Run it once after installing and after hardware changes.
 | `LOAD_CELL_CALIBRATE` | Calibrate the load cell to grams |
 | `LOAD_CELL_TARE` | Zero the load cell (the **Tare** button) |
 | `SET_PRESSURE_ADVANCE ADVANCE=<value>` | Apply the result |
+
+## PIRO-TAP probe commands
+
+`PIRO_TAP_STATUS`, `PIRO_TAP_TEST`, `PIRO_TAP_CALIBRATE MODE=THRESHOLD|DRIFT|QUALITY`,
+`PIRO_TAP_THERMAL_CALIBRATE`, `PIRO_TAP_THERMAL_APPLY`, `NOZZLE_CLEAN_CHECK` and `PIRO_TAP_SET_RATE`: see [PIRO-TAP probe](PIRO-TAP-probe#commands). Klipper's own probe
+commands (`PROBE`, `PROBE_ACCURACY`, `BED_MESH_CALIBRATE`, `Z_TILT_ADJUST`, ...) work with it as usual.

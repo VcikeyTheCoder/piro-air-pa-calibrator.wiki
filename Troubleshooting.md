@@ -56,9 +56,20 @@
 
 | Message | Cause | Fix |
 |---|---|---|
-| No Eddy sensor found | `sensor: eddy` or `both` without a `[pa_eddy]` section, or `eddy:` names the wrong section | Add `[pa_eddy]` ([BTT Eddy](BTT-Eddy)) or set `eddy: probe_eddy_current NAME` |
+| No Eddy sensor found | `sensor: eddy` or `both` without a `[piro_tap]` or `[pa_eddy]` section, or `eddy:` names the wrong section | Add `[piro_tap]` ([PIRO-TAP](PIRO-TAP-probe)) or `[pa_eddy]` ([BTT Eddy](BTT-Eddy)), or set `eddy: probe_eddy_current NAME` |
+| Klipper is still starting: the sensor starts once it is ready | The page asked for data before Klipper finished starting | Nothing: the stream starts by itself once Klipper is ready |
+| Eddy (piro_tap) did not start: Invalid ldc1612 id | Wiring, I2C bus name or a dead chip | Check `i2c_mcu`, `i2c_bus` and the cable, then `FIRMWARE_RESTART` |
+| the firmware on MCU 'EBB' has no LDC1612 trigger support | The toolboard runs an older Klipper | Update Klipper and flash the toolboard |
+| rate stays 400: another program is reading piro_tap | Something else streams the Eddy (e.g. a `dump_ldc1612` client) | Close it; the rate follows the job again |
+| piro_tap: no contact found down to Z=… | `trigger_hz` too high or `position_min` too high | Run `PIRO_TAP_CALIBRATE MODE=THRESHOLD`; set `position_min: -2` |
+| piro_tap: the pressure passed force_limit_hz | Crash, or the trigger is too slow for the speed | Lower `speed`, check `trigger_hz`, raise `force_limit_hz` only if the mount takes it |
+| piro_tap: touch … not used (…), retrying | Ooze or a bad touch; see the Probe tab | Clean the nozzle hot; `NOZZLE_CLEAN_CHECK` |
+| piro_tap: Z homing: no two touches agreed within 0.010 mm | The slow homing touches scatter | Clean the nozzle, check the mount; `home_tolerance` can be raised |
+| SAVE_CONFIG section 'piro_tap' option 'trigger_hz' conflicts with included value | The value is set in `piro_tap.cfg` | Comment it out in `piro_tap.cfg`, then `SAVE_CONFIG` |
+| piro_tap: Z was not homed with PIRO-TAP since the restart | `PIRO_TAP_THERMAL_APPLY` before `G28` | Put it after `G28` in PRINT_START |
+| [piro_tap] is active in your config: comment it out first | `install.sh --pa` or `--uninstall` with the probe still configured | Comment out `[piro_tap]` and restore your Z endstop first |
 | Invalid ldc1612 id | Klipper cannot talk to the chip | Check `i2c_mcu`, `i2c_bus` and the wiring |
-| [pa_eddy] uses the same Eddy chip as [probe_eddy_current ...] | Two sections drive one chip | Remove `[pa_eddy]`, set `eddy: probe_eddy_current NAME` |
+| [pa_eddy] and [piro_tap] use the same Eddy chip | Two sections drive one chip | Keep one: `[piro_tap]` (probe and PA) or `[pa_eddy]` (PA only) |
 | Eddy reading barely changes when pushing | The coil-to-target gap does not change with nozzle pressure | Check the mount, the target and its distance |
 | Eddy reads lower with pressure, sign flipped | Normal on the first run; remembered after | Nothing |
 | ... dropped N % of its samples | The sensor's data did not arrive (USB / CAN load, wiring) | Check the connection; a short gap is fine, more than 5 % in one PA value stops the test |

@@ -11,9 +11,10 @@ parameters (upper case, e.g. `FAST_FLOW=10`).
 | `sensor` | load_cell | file | `load_cell`, `eddy` (a BTT Eddy reading nozzle pressure) or `both` (record both in every run and compare). Restart Klipper after a change |
 | `primary` | load_cell | file | With `sensor: both`: the sensor whose result is used and applied. The other one's result is shown next to it, never applied |
 | `load_cell` | load_cell_probe | file | Your `[load_cell]` or `[load_cell_probe]` section |
-| `eddy` | pa_eddy | file | `pa_eddy` (the `[pa_eddy]` section below), or `probe_eddy_current NAME` if the Eddy is already your Z probe |
+| `eddy` | pa_eddy | file | `piro_tap` (the Eddy is also your nozzle probe, see [PIRO-TAP probe](PIRO-TAP-probe)), `pa_eddy` (the `[pa_eddy]` section below), or `probe_eddy_current NAME` if the Eddy is already a Klipper eddy probe. When the named section is missing, `piro_tap` and then `pa_eddy` are tried |
 
-See [BTT Eddy as a pressure sensor](BTT-Eddy) for wiring, mounting and the `[pa_eddy]` section.
+See [BTT Eddy as a pressure sensor](BTT-Eddy) for wiring, mounting and the `[pa_eddy]` section, and
+[PIRO-TAP probe](PIRO-TAP-probe) for `[piro_tap]`.
 
 ## Search
 
