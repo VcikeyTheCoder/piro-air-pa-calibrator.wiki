@@ -16,17 +16,12 @@ Everything is in **Hz**: the change of the Eddy frequency from a tare taken just
 |---|---|
 | Tare | Before **every** touch (every probe point, retry and homing touch): the Eddy frequency over `tare_time` with the nozzle in the air is the zero. Too noisy, or far from the last free-air value (nozzle already pressed): the touch stops before moving |
 | Down | Z moves down. The EBB's MCU filters every sample (Klipper's `trigger_analog`, low-pass `lowpass_hz`) and stops Z the moment the pressure passes `trigger_hz`. Past `force_limit_hz` (2000 Hz) the move stops with an error. The limit is only armed during this move, never in PA tests |
-| Pullback | Right after the stop, Z lifts `pullback_distance` (0.2 mm) at `pullback_speed` (probe rate × 0.001: 0.4 mm/s at 400 samples/s). No dwell |
-| Z | Kalico's tap analysis. Five straight lines are fitted to the pressure over time: approach, press, dwell, release, free air. Z is the toolhead position, read from Klipper's move queue, at the moment the release line meets the free-air line: the nozzle leaves the bed |
-| Quality | Kalico's classifier scores the tap 0 to 100 % once `decompression_angle` is set. A bad tap is handled by `bad_probe_strategy` |
+| Dwell | The nozzle stays pressed for `dwell_time` |
+| Pullback | Z lifts the fixed `pullback_distance` (0.2 mm) slowly and continuously, at 4 samples per micron (0.1 mm/s at 400 samples/s) |
+| Z | While lifting, the pressure falls in a straight line, then stays flat once the nozzle leaves the bed. Z of contact is where the two lines meet. The fit uses all the pullback samples, so Z is finer than the sample spacing. If contact breaks in the last quarter of the pullback the touch is refused (`TAP_PULLBACK_TOO_SHORT`, Kalico's rule) |
+| Score | The touch is checked for ooze and scored 0 to 100 %. A touch that fails a check or scores under `min_quality` is a bad probe, handled by `bad_probe_strategy` |
 
 The stop happens on the MCU, so there is no Pi delay, and Z does not depend on when the trigger fired.
-
-The tap analysis, the quality classifier, the bad-tap retries and the `TAP_PERFORMANCE` calibration are copied
-1:1 from [Kalico](https://github.com/KalicoCrew/kalico) (`klippy/extras/load_cell/tap_analysis.py`,
-`tap_quality_classifier.py`, `load_cell_probe.py` and `probe.py`, GPLv3). Only what Kalico takes from its own
-version of Klipper is swapped for mainline Klipper's, and the force is in Hz instead of grams. Kalico's analysis
-needs numpy in Klipper's Python: the installer adds it.
 
 ## Install
 
@@ -61,9 +56,8 @@ your config, so Klipper always starts.
    ```
 
 4. In `piro_tap.cfg`, uncomment `[piro_tap]` and set `i2c_mcu` and `i2c_bus`. Leave `trigger_hz`,
-   `pressure_sign`, `drift_filter_hz`, `pullback_distance`, `decompression_angle`, `thermal_coeff` and
-   `reg_drive_current` commented there: `SAVE_CONFIG` writes them, and Klipper refuses `SAVE_CONFIG` for values
-   set in an included file.
+   `pressure_sign`, `drift_filter_hz`, `thermal_coeff` and `reg_drive_current` commented there: `SAVE_CONFIG`
+   writes them, and Klipper refuses `SAVE_CONFIG` for values set in an included file.
 5. `FIRMWARE_RESTART`. Home X and Y, put the nozzle (clean) about 5 mm above the bed, then:
 
    | Command | Sets |
@@ -74,8 +68,7 @@ your config, so Klipper always starts.
 
    The touch of `MODE=THRESHOLD` needs Z homed. The very first time, set Z by hand
    (`SET_KINEMATIC_POSITION Z=5`) with the nozzle 5 mm above the bed.
-6. With a clean nozzle: `G28`, then `PIRO_TAP_CALIBRATE MODE=TAP_PERFORMANCE` and `SAVE_CONFIG` (see below).
-7. Check: `G28`, then `PROBE_ACCURACY SAMPLES=10`.
+6. Check: `G28`, then `PROBE_ACCURACY SAMPLES=10`.
 
 **Firmware:** the Pi and the board the Eddy is wired to need Klipper v0.13.0-496 or newer with LDC1612 support.
 If the board's firmware is older, Klipper stops at start with a message naming the board: update and flash it.
@@ -148,16 +141,10 @@ the homing temperature. `PIRO_TAP_THERMAL_APPLY RESET=1` removes the offset.
 | `trigger_hz` | none | Pressure (Hz from the tare) that stops Z. Set by `MODE=THRESHOLD` |
 | `force_limit_hz` | 2000 | Past this the probing move stops with an error |
 | `pressure_sign` | auto | `up` / `down`: which way pressure moves the frequency. `auto` triggers on either direction |
-| `pullback_distance` | 0.2 | mm lifted after each touch. Set by `MODE=TAP_PERFORMANCE` |
-| `pullback_speed` | probe rate × 0.001 | mm/s (0.1 to 1.0) |
-| `decompression_angle` | none | Angle of a clean release line. Set by `MODE=TAP_PERFORMANCE`; turns on the tap quality |
-| `min_tap_quality` | 40 | % below which a tap is bad |
-| `max_approach_force`, `max_baseline_force_delta`, `max_departure_force`, `max_dwell_force_drop` | 50, 25, 25, 75 | % of the press force where each quality term drops to 0 |
-| `bad_probe_strategy` | retry | `fail`, `ignore` (use the stop position), `retry` (same spot) or `circle` (a hexagon around the spot) |
-| `bad_probe_retries` | 6 | Bad taps allowed per point (up to 18 for `circle`) |
-| `retry_speed` | `speed` | mm/s to the retry spot |
-| `pattern_spacing` | 2 | mm between the `circle` spots |
-| `nozzle_scrubber_gcode`, `scrubbing_frequency` | none, 0 | G-code run every N bad taps (it must return to the same position) |
+| `pullback_distance` | 0.2 | mm lifted slowly after each touch. Raise it (0.4) where the bed is soft and you get `TAP_PULLBACK_TOO_SHORT` |
+| `pullback_samples_per_um` | 4 | Pullback speed = probe rate / (this × 1000) |
+| `pullback_speed` | 0 | mm/s, overrides the line above when not 0 |
+| `dwell_time` | 0.1 | s pressed before the pullback |
 | `speed` / `lift_speed` | 5 / speed | mm/s down / up (probe points; homing uses `[stepper_z]`'s speeds) |
 | `samples`, `sample_retract_dist`, `samples_result`, `samples_tolerance`, `samples_tolerance_retries` | Klipper's | As for any Klipper probe |
 | `z_offset` | 0 | As any probe's `z_offset` |
@@ -166,6 +153,11 @@ the homing temperature. `PIRO_TAP_THERMAL_APPLY RESET=1` removes the offset.
 | `tare_time` | 0.1 | s of samples for each tare |
 | `lowpass_hz`, `lowpass_order` | 25, 2 | Noise filter on the MCU before the trigger |
 | `drift_filter_hz` | 0 | Slow high-pass against drift. Set by `MODE=DRIFT` |
+| `min_quality` | 40 | % below which a touch is a bad probe |
+| `bad_probe_strategy` | retry | Kalico's: `retry` (same spot), `circle` (a hexagon around the spot, `pattern_spacing` 2 mm apart), `ignore` (use the touch anyway) or `fail` |
+| `bad_probe_retries` | 6 | Bad touches allowed per point, then the command stops with the reason of the last one |
+| `retry_speed` | `speed` | mm/s to the retry spot |
+| `nozzle_scrubber_gcode`, `scrubbing_frequency` | none, 0 | G-code run every N bad touches (it must come back to the same position) |
 | `max_probe_temp` | 0 | °C, refuse to probe hotter (0 = no limit; the thermal calibration ignores it) |
 | `max_noise_hz` | 0 | Largest raw noise (SD) allowed in the tare, 0 = `trigger_hz` |
 | `thermal_coeff` | 0 | mm per °C. Set by `PIRO_TAP_THERMAL_CALIBRATE` |
@@ -178,51 +170,33 @@ or ends (the method of OznLab's PA Sensei). Probing uses `probe_rate`, a PA test
 `idle_rate`. If another program reads the Eddy at the same time, the rate is left alone and `PIRO_TAP_STATUS`
 says why. `PIRO_TAP_SET_RATE PROBE= PA= IDLE=` changes the rates until the next restart.
 
-## Tap quality and bad taps
+## Ooze and touch quality
 
-Kalico's classifier compares each tap with a clean one. Each term is a share of the press force:
+Each touch is fitted with five lines (approach, press, dwell, release, free air). Ooze between the nozzle and the
+bed changes them:
 
-| Term | Clean tap | Oozing or dirty nozzle |
+| Check | Clean touch | Oozing nozzle |
 |---|---|---|
-| Approach | flat before contact | pressure rises early (soft blob) |
-| Dwell drop | small | the plastic squeezes out: pressure sinks while pressed |
-| Baseline | back to 0 after the release | shifted |
-| Departure | flat after lift-off | still moving |
-| Release angle | close to `decompression_angle` | a softer release |
+| Before contact | flat at 0 | pressure rises early (soft blob) |
+| Sank while pressed | under 5 % | the plastic squeezes out: pressure sinks |
+| Release vs press | same slope | softer release |
+| After lift-off / baseline | back to 0 | stays pressed or shifted |
 
-Quality = 100 % × the product of (1 − each term). Below `min_tap_quality` the tap is bad. Without
-`decompression_angle` the quality is not checked, only the shape.
-
-A tap can also be refused by the analysis (Kalico's codes):
+A touch that cannot be used gets a reason instead of a score:
 
 | Code | Meaning |
 |---|---|
 | `TAP_SHAPE_INVALID` | No clear press and release |
-| `TAP_CHRONOLOGY` | The fitted points are out of order |
-| `TAP_BREAK_CONTACT_TOO_EARLY` | Contact broke before the pullback started |
-| `TAP_BREAK_CONTACT_TOO_LATE` | Still in contact at the end of the pullback |
-| `TAP_PULLBACK_TOO_SHORT` | Contact broke in the last quarter of the pullback: raise `pullback_distance` |
-| `LOW_COMPRESSION_FORCE` | Pressed less than `trigger_hz` |
-| `LOW_TAP_QUALITY` | Quality under `min_tap_quality` |
-| `INSUFFICIENT_Z_TRAVEL` | The probe slowed down before it triggered: lower `position_min` (stops at once) |
+| `BREAK_CONTACT_TOO_LATE` | Still in contact at the end of the pullback: raise `pullback_distance` |
+| `TAP_PULLBACK_TOO_SHORT` | Contact broke in the last quarter of the pullback (Kalico's rule): raise `pullback_distance` |
+| `BREAK_CONTACT_TOO_EARLY` | Contact broke at once: almost no press |
+| `TAP_CHRONOLOGY` | Events out of order |
+| `INSUFFICIENT_Z_TRAVEL` | The pullback moved less than planned |
+| `TOO_FEW_SAMPLES` | The Eddy sent too few samples |
 
-A bad tap is handled by `bad_probe_strategy`: by default it is touched again at the same spot, up to
-`bad_probe_retries` times, then the command stops with an error.
+![Oozing touch](images/ui-probe-ooze.png)
 
-![Bad tap](images/ui-probe-ooze.png)
-
-### MODE=TAP_PERFORMANCE
-
-Kalico's `LOAD_CELL_PROBE_CALIBRATE CALIBRATION=TAP_PERFORMANCE`. Homed, clean nozzle, `[bed_mesh]` configured:
-
-```
-PIRO_TAP_CALIBRATE MODE=TAP_PERFORMANCE
-SAVE_CONFIG
-```
-
-It taps every mesh point with a 1 mm pullback (`PULLBACK_DISTANCE=`, 0.5 to 2) and measures how far Z lifts
-while the pressure is released. `pullback_distance` = (mean + 3 × SD) × 2. Then `decompression_angle` = the mean
-angle of the release lines, and every tap must pass the quality check with it.
+`PIRO_TAP_CALIBRATE MODE=QUALITY` touches 10 times on a clean nozzle and scales the checks to your printer.
 
 ## Commands
 
@@ -231,16 +205,19 @@ angle of the release lines, and every tap must pass the quality check with it.
 | `PIRO_TAP_STATUS` | Rate, trigger, pullback, thermal, errors and the last touch |
 | `PIRO_TAP_CALIBRATE MODE=THRESHOLD [DURATION=3] [TAP=1]` | Tare, noise, `trigger_hz` = 3 × noise, then `pressure_sign` |
 | `PIRO_TAP_CALIBRATE MODE=DRIFT [DURATION=10]` | Drift per second; suggests `drift_filter_hz` |
-| `PIRO_TAP_CALIBRATE MODE=TAP_PERFORMANCE [PULLBACK_DISTANCE=1]` | Kalico: `pullback_distance` and `decompression_angle` from taps at the mesh points |
+| `PIRO_TAP_CALIBRATE MODE=QUALITY [SAMPLES=10]` | Ooze check limits from clean touches |
 | `PIRO_TAP_THERMAL_CALIBRATE [START=0] [END=200] [STEP=50] [SETTLE=20] [SAMPLES=3] [LIFT=5]` | Nozzle growth per °C |
 | `PIRO_TAP_THERMAL_APPLY TEMP= [REF=] [RESET=1]` | Thermal Z offset before a print |
 | `PIRO_TAP_TEST [TAPS=3] [TIMEOUT=30]` | Press the nozzle up by hand; checks the trigger without moving |
-| `NOZZLE_CLEAN_CHECK [CLEAN=3] [MAX_TAPS=12] [SPREAD=0.01]` | Touches until 3 good taps in a row agree; an error if the nozzle stays dirty |
+| `NOZZLE_CLEAN_CHECK [CLEAN=3] [MAX_TAPS=12] [SPREAD=0.01] [MIN_QUALITY=60]` | Touches until 3 clean touches agree; an error if the nozzle stays dirty |
 | `PIRO_TAP_SET_RATE [PROBE=] [PA=] [IDLE=]` | Sample rates until restart |
 
 `PROBE`, `PROBE_ACCURACY` and the mesh commands also take, for one run, `TRIGGER_HZ=`, `FORCE_LIMIT_HZ=`,
-`PULLBACK_DISTANCE=`, `PULLBACK_SPEED=` and Kalico's `BAD_PROBE_STRATEGY=`, `BAD_PROBE_RETRIES=`, `RETRY_SPEED=`,
-`PATTERN_SPACING=`, `SCRUBBING_FREQUENCY=`, `MIN_TAP_QUALITY=` and `DECOMPRESSION_ANGLE=`.
+`MIN_QUALITY=` and Kalico's `BAD_PROBE_STRATEGY=`, `BAD_PROBE_RETRIES=`, `RETRY_SPEED=`, `PATTERN_SPACING=` and
+`SCRUBBING_FREQUENCY=`.
+
+The bad-probe retries (`kalico_retry.py`) are copied 1:1 from [Kalico](https://github.com/KalicoCrew/kalico)
+(GPLv3).
 
 ## Safety
 

@@ -30,9 +30,9 @@ PIRO-TAP keeps its own folder:
 
 ```
 ~/printer_data/piro_tap/
-  piro_tap_state.json  the last thermal calibration (points and line)
+  piro_tap_state.json  quality limits (MODE=QUALITY) and the last thermal calibration (points and line)
   taps/
-    tap_000123.json    one touch: X, Y, Z, quality, nozzle °C, speed, its samples and Kalico's five lines
+    tap_000123.json    one touch: X, Y, Z, quality, nozzle °C, speed, its samples and fitted lines
 ```
 
 The last 400 touches are kept; older ones are deleted. Touch files are written without waiting for the disk, so a

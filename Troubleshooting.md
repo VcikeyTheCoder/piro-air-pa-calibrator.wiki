@@ -63,14 +63,11 @@
 | rate stays 400: another program is reading piro_tap | Something else streams the Eddy (e.g. a `dump_ldc1612` client) | Close it; the rate follows the job again |
 | piro_tap: no contact found down to Z=… | `trigger_hz` too high or `position_min` too high | Run `PIRO_TAP_CALIBRATE MODE=THRESHOLD`; set `position_min: -2` |
 | piro_tap: the pressure passed force_limit_hz | Crash, or the trigger is too slow for the speed | Lower `speed`, check `trigger_hz`, raise `force_limit_hz` only if the mount takes it |
-| Bad probe detected. Retrying (1/6)... | Kalico's analysis turned the tap down (the line above it names the code); see the Probe tab | Clean the nozzle hot; `NOZZLE_CLEAN_CHECK` |
-| TAP_PULLBACK_TOO_SHORT | Contact broke late in the pullback | `PIRO_TAP_CALIBRATE MODE=TAP_PERFORMANCE`, or raise `pullback_distance` |
-| Move out of range: … 416.5 during G28 Z | Fixed in PIRO-TAP of 2026-11-08: the first homing pullback went above `position_max` | Update (`git pull`, `bash install.sh`) and restart |
-| INSUFFICIENT_Z_TRAVEL | The probe slowed down before it triggered | Lower `position_min` in `[stepper_z]` (e.g. -2) |
-| Probing failed after 7 bad probes | Every retry was bad | Clean the nozzle; check the Probe tab; try `bad_probe_strategy: circle` |
-| [piro_tap] needs numpy in Klipper's Python | numpy missing in `~/klippy-env` | `~/klippy-env/bin/pip install numpy` (the installer does this) |
+| piro_tap: touch not used (…) / Bad probe detected. Retrying | Ooze or a bad touch; see the Probe tab | Clean the nozzle hot; `NOZZLE_CLEAN_CHECK`; try `bad_probe_strategy: circle` |
+| contact broke in the last quarter of the pullback (TAP_PULLBACK_TOO_SHORT) | Soft spot (often the bed's front edge) or `trigger_hz` too high | `pullback_distance: 0.4`; keep `trigger_hz` near 3 × noise |
+| Move out of range: … 416.5 during G28 Z | Fixed on 2026-11-08: the first homing pullback went above `position_max` | Update (`git pull`, `bash install.sh`) and restart |
 | piro_tap: Z homing: no two touches agreed within 0.010 mm | The slow homing touches scatter | Clean the nozzle, check the mount; `home_tolerance` can be raised |
-| SAVE_CONFIG section 'piro_tap' option 'trigger_hz' conflicts with included value | The value (or `pullback_distance`, `decompression_angle` …) is set in `piro_tap.cfg` | Comment it out in `piro_tap.cfg`, then `SAVE_CONFIG` |
+| SAVE_CONFIG section 'piro_tap' option 'trigger_hz' conflicts with included value | The value is set in `piro_tap.cfg` | Comment it out in `piro_tap.cfg`, then `SAVE_CONFIG` |
 | piro_tap: Z was not homed with PIRO-TAP since the restart | `PIRO_TAP_THERMAL_APPLY` before `G28` | Put it after `G28` in PRINT_START |
 | [piro_tap] is active in your config: comment it out first | `install.sh --pa` or `--uninstall` with the probe still configured | Comment out `[piro_tap]` and restore your Z endstop first |
 | Invalid ldc1612 id | Klipper cannot talk to the chip | Check `i2c_mcu`, `i2c_bus` and the wiring |
