@@ -65,6 +65,7 @@
 | piro_tap: the pressure passed force_limit_hz | Crash, or the trigger is too slow for the speed | Lower `speed`, check `trigger_hz`, raise `force_limit_hz` only if the mount takes it |
 | Bad probe detected. Retrying (1/6)... | Kalico's analysis turned the tap down (the line above it names the code); see the Probe tab | Clean the nozzle hot; `NOZZLE_CLEAN_CHECK` |
 | TAP_PULLBACK_TOO_SHORT | Contact broke late in the pullback | `PIRO_TAP_CALIBRATE MODE=TAP_PERFORMANCE`, or raise `pullback_distance` |
+| Move out of range: … 416.5 during G28 Z | Fixed in PIRO-TAP of 2026-11-08: the first homing pullback went above `position_max` | Update (`git pull`, `bash install.sh`) and restart |
 | INSUFFICIENT_Z_TRAVEL | The probe slowed down before it triggered | Lower `position_min` in `[stepper_z]` (e.g. -2) |
 | Probing failed after 7 bad probes | Every retry was bad | Clean the nozzle; check the Probe tab; try `bad_probe_strategy: circle` |
 | [piro_tap] needs numpy in Klipper's Python | numpy missing in `~/klippy-env` | `~/klippy-env/bin/pip install numpy` (the installer does this) |
