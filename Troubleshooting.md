@@ -37,7 +37,9 @@
 | `No dip up to PA …` | Even `pa_limit` does not overshoot | Check for slip or a partial clog. Soft filament: raise `pa_limit` |
 | `Load cell data timed out` | Samples stopped arriving | Run `PA_LOADCELL_DIAG`; check wiring |
 | `Stopped at MAX_FILAMENT …` | Search needed more values than planned | Raise `max_filament` |
-| `search limit reached (14 PA values)` | Noisy dips kept the search going | See the warnings; check the pulse trace |
+| `search limit reached (7 PA values, max_values 7)` | The search used `max_values` before the gap closed | See the ± and warnings; raise `max_values` or lower `pa_max` closer to the answer |
+| `push = pull (…)` at print start | Dual PA: the push value was missing, not usable or graded poor | See the run in History; the pull value was set |
+| `push … not set: [dual_pa] is not installed` | Dual PA on, no `[dual_pa]` section | Install [dual_pa](https://github.com/VcikeyTheCoder/dual_pa), or set `dual: 0` |
 | `pressure step not settled, repeating reference` (edge mode) or the warning *Pressure still rising at PA 0* (area mode) | The pushing force is still growing at PA 0: the nozzle was not full (after an unload, a long retract or a filament change) | Keep `prime_steady: 1` (the default) |
 | `prime … PRIME_MAX reached, pressure still rising` | The prime used `prime_max` and the force was still growing | Raise `prime_max`; check the extruder grips the filament |
 | `load cell noise while moving is …x the still noise` | Klipper method: frame or belt vibration reaches the load cell | Lower `test_accel`, try the other `move_axis`, or use the push method |

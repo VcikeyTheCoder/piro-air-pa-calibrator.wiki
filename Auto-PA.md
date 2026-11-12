@@ -1,7 +1,8 @@
 # Auto PA before every print
 
 PIRO-EDGE can measure pressure advance at the start of every print, at the flow the slicer will use for the
-outer wall, and set the result as Klipper's PA. Nothing to copy.
+outer wall, and set the result as Klipper's PA. Nothing to copy. With [dual_pa](https://github.com/VcikeyTheCoder/dual_pa) installed it sets a push
+and a pull value (`SET_DUAL_PA`), both from the same run.
 
 - It runs only when **pressure advance is off** in the OrcaSlicer filament profile. With PA on, Orca sets its
   own value and the test is skipped.
@@ -42,7 +43,7 @@ print_start EXTRUDER=[first_layer_temperature] BED=[first_layer_bed_temperature]
 
 **3. Filament profile**: untick *Enable pressure advance* for the filaments that should be measured.
 
-Set `max_filament` in `pa_loadcell.cfg` to 1000: at high wall flows a test can need more than the default 400 mm.
+Set `max_filament` in `pa_loadcell.cfg` to 1000: at high wall flows a test can need more than the default 550 mm.
 
 ## The macros
 
@@ -53,7 +54,7 @@ Set `max_filament` in `pa_loadcell.cfg` to 1000: at high wall flows a test can n
 | `PA_AUTO` | Called by PRINT_START. Runs the three below in order and handles the temperatures |
 | `PA_AUTO_POSITION` | Moves to the PA location |
 | `PA_AUTO_RUN` | Runs the test at `WALL_FLOW` and sets the result |
-| `PA_AUTO_FLICK` | Retract, flick, and optionally push the purge off the bed |
+| `PA_AUTO_FLICK` | Retract and flick (`flick: 1`), and optionally push the purge off the bed |
 
 `PA_AUTO` in order:
 
@@ -92,11 +93,13 @@ All targets are kept inside the axis limits.
 
 ## Variables
 
-At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it. The one change it
-makes: `variable_mode: "area"` (the earlier default) becomes `"fall"`, with a backup in `pa_auto.cfg.bak-pa_loadcell`. A copy from an
-earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `fall` (`fit` is read as
-`area`), or copy the new file from `~/piro-air-pa-calibrator/klipper/pa_auto.cfg`.
-After editing, `FIRMWARE_RESTART`.
+At the top of each macro in `pa_auto.cfg`. After editing, `FIRMWARE_RESTART`.
+
+When an update brings a new `pa_auto.cfg`, `install.sh` writes the new file and carries over every `variable_`
+value you set (position, flick, push, ...). Your own extra variables and macros in the file are kept too. Old
+defaults move to the new ones: `mode "fall"` (or `"area"` with its old comment) becomes `"edge"`. The old file is
+kept as `pa_auto.cfg.bak-<date>`. Changes you made to the `gcode:` parts are not carried over: copy them from the
+backup. The file has a version line (`# pa_auto version: 2`); the same version is never touched.
 
 | Macro | Variable | Default | |
 |---|---|---|---|
@@ -106,14 +109,16 @@ After editing, `FIRMWARE_RESTART`.
 | | `pos_z` | 15 | mm |
 | | `travel_speed` | 200 | mm/s |
 | `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
-| | `mode` | fall | `fall`, `area` or `edge` |
+| | `mode` | edge | `edge`, `fall` or `area` |
+| | `dual` | 1 | 1 = push and pull (`SET_DUAL_PA`, needs [dual_pa](https://github.com/VcikeyTheCoder/dual_pa)), 0 = one PA |
 | | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
 | | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
 | | `line_axis` | Y | klipper method: X or Y |
 | | `line_dir` | 1 | klipper method: 1 = towards +, -1 = towards − |
 | | `line_length` | 30 | mm, sets the filament per mm (both methods) |
 | | `use_slicer_accel` | 1 | 1 = `OUTER_ACCEL`, 0 = `test_accel` from `pa_loadcell.cfg` (both methods) |
-| `PA_AUTO_FLICK` | `retract` | 5 | mm |
+| `PA_AUTO_FLICK` | `flick` | 1 | 1 = retract and flick, 0 = off (the push still runs with `push: 1`) |
+| | `retract` | 5 | mm |
 | | `retract_speed` | 30 | mm/s |
 | | `flick_count` | 6 | back-and-forth strokes |
 | | `flick_near`, `flick_far` | 3, 10 | mm in from X max |
@@ -140,8 +145,11 @@ PA_AUTO_FLICK
 ## Console
 
 ```
+PIRO-EDGE: pull 0.0493, push 0.0578 applied (good, +- 0.0007)
+PIRO-EDGE: pull 0.0493, push 0.0578 reused from Run 117 (Bambu ASA-CF, 280 °C, 12.0 mm³/s, 22 min ago)
 PIRO-EDGE: PA 0.0742 applied (good, +- 0.0008)
-PIRO-EDGE: PA 0.0742 reused from Run 31 (Fibreel red PLA, 230 °C, 14.7 mm³/s, 22 min ago)
+PIRO-EDGE: push = pull (Overshoot at the lowest PA)
+PIRO-EDGE: PA 0.0493 (push 0.0578 not set: [dual_pa] is not installed) applied (good, +- 0.0007)
 PIRO-EDGE: test failed (No dip up to PA 0.2), PA 0.0200 applied
 PIRO-EDGE: test cancelled, PA 0.0200 applied
 ```
@@ -157,6 +165,7 @@ The **last** auto run is reused when all of these hold:
 | Target temperature | within ±2 °C |
 | Wall flow | within ±5 % |
 | Method, mode and smooth time | the same |
+| Push value | set again with `SET_DUAL_PA` when `dual: 1` and it was set the first time |
 | Result | applied (good or fair), not a fallback |
 
 Any other auto run in between (another filament, a fallback) ends the chain: the next print tests again.

@@ -8,7 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
-  [MODE=fall|area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [MODE=edge|fall|area] [DUAL=0|1] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
   [LINE_LENGTH=<mm>] [LINE_DIR=-1|0|1]
   [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```
@@ -64,7 +64,7 @@ Used by `PA_AUTO` before a print, see [Auto PA before every print](Auto-PA).
 
 | Option | Default | |
 |---|---|---|
-| `APPLY` | 0 | 1 = set the result as Klipper's PA. A poor result, an error or a cancel sets `FAIL_PA`. Never raises an error, so a print start goes on |
+| `APPLY` | 0 | 1 = set the result as Klipper's PA. A poor result, an error or a cancel sets `FAIL_PA`. Never raises an error, so a print start goes on. With `DUAL=1` and [dual_pa](https://github.com/VcikeyTheCoder/dual_pa) installed: `SET_DUAL_PA PUSH= PULL=` when the push value is good or fair, otherwise push = pull |
 | `FAIL_PA` | `fail_pa` (0.02) | Value set when there is no usable result |
 | `REUSE_HOURS` | `reuse_hours` (0) | With `APPLY=1`: reuse the last auto run when it is this recent and has the same filament, target temperature (±2 °C), fast flow (±5 %), method and smooth time. 0 = always test |
 | `RESTRICT` | 1 | 0 = run where the nozzle is: no Z check, no move to the test or park position. Only the temperature and homing checks remain. The klipper method's line is moved inside the axis limits |
@@ -76,7 +76,8 @@ PA_LOADCELL_TEST FILAMENT="PETG black"
 PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
 PA_LOADCELL_TEST METHOD=klipper
-PA_LOADCELL_TEST MODE=edge
+PA_LOADCELL_TEST MODE=fall
+PA_LOADCELL_TEST DUAL=0
 PA_LOADCELL_TEST MAX_VALUES=9 TEST_ACCEL=3000
 PA_LOADCELL_TEST SMOOTH_TIME=0.04
 PA_LOADCELL_TEST LINE_LENGTH=30 LINE_DIR=1
