@@ -18,7 +18,6 @@ a push points up.
 - [No conversion](#no-conversion)
 - [Klipper method](#klipper-method)
 - [Speed-up check](#speed-up-check)
-- [Dual PA](#dual-pa)
 - [Uncertainty and grade](#uncertainty-and-grade)
 - [How a value travels through the analysis](#how-a-value-travels-through-the-analysis)
 - [Limits](#limits)
@@ -183,9 +182,6 @@ PIRO-FALL uses the fall area wherever the table says area balance.
 
 ### Steps, PIRO-EDGE
 
-At most `max_values` (7) different PA values. A repeat of a value already tested does not count. Steps 3 to 5
-only measure a new value while one more is left after it: the last one is kept for step 7.
-
 | Step | Rule |
 |---|---|
 | 1. Reference | Measure PA 0. Repeat (up to 3 times) if the step size varies more than 35 % between pulses, which means the pressure has not settled. Sets the floor |
@@ -197,7 +193,7 @@ only measure a new value while one more is left after it: the last one is kept f
 | 7. Close | Make sure a clean value sits close below the edge: within max(0.004, 10 % of the first dip). A clean value far below the edge lies on the flat part and would pull the fitted line low |
 
 Values are rounded to 0.0005 and never measured twice by accident (within 0.0012 counts as tested). The search
-stops at `max_values` PA values, and after 14 measurements in all (repeats included).
+stops after 14 PA values.
 
 ### Estimate
 
@@ -412,40 +408,6 @@ The check never changes the result itself. In Run 7 no value overshoots, so the 
 
 ![Rise](images/fig-rise.png)
 
-## Dual PA
-
-With `dual: 1` (the default) the run gives two values for [dual_pa](https://github.com/VcikeyTheCoder/dual_pa): **pull**, the PA for the
-slow-down, and **push**, the PA for the speed-up. The search only aims at the pull value. The push value comes
-from the pulses already measured; no PA values are added.
-
-| Mode | Pull | Push |
-|---|---|---|
-| edge | the edge (no dip after the slow-down) | where the overshoot after the speed-up starts: the [speed-up check](#speed-up-check) edge |
-| fall | slow-down area 0 | speed-up area 0: a line through the speed-up area of the values the fall line used |
-| area | the balance of both | none: PIRO-AREA averages the two, one value |
-
-Run 117 (Bambu ASA-CF, 280 °C), edge: pull **0.0493**, push **0.0578**.
-
-![Push and pull](images/ui-answer-dual.png)
-
-![Push vs PA](images/ui-fig-push.png)
-
-The push value gets its own ± and grade, with the same limits as the result. It is not used, and push = pull,
-when:
-
-- there is no overshoot (edge) or no speed-up area line (fall)
-- it is at or below 0, or more than twice or less than half the pull value
-- fall: the line crosses 0 more than 0.02 beyond the tested values (closer than that it is used, marked
-  *extrapolated*, with a wider ±)
-
-Auto PA (`APPLY=1`) sets push and pull with `SET_DUAL_PA` when `[dual_pa]` is installed and the push grade is
-good or fair. Without `[dual_pa]` it sets the pull value with `SET_PRESSURE_ADVANCE` and names the push value in
-the console. A test on a printer with `[dual_pa]` puts its push and pull back afterwards (during the test
-`SET_PRESSURE_ADVANCE` sets both to the test value, so the pulses see Klipper's own PA).
-
-In fall mode the warning *Speed-up and slow-down areas disagree* is not given: fall judges the slow-down alone,
-and a speed-up that needs another PA is what dual PA measures.
-
 ## Uncertainty and grade
 
 ```
@@ -483,7 +445,7 @@ Importing a run re-analyses it with the installed version.
 | Area window | 150 ms after each change, at most 60 % of the leg; much shorter fast or slow times shrink it |
 | Minimum PA | The test cannot resolve PA below half the smooth time (12.5 ms → 0.0125, 40 ms → 0.02). Results there read close to 0 |
 | Noise limit 3 % | Dips smaller than 3 % of the step never count |
-| Search budget | `max_values` (7) PA values in every mode; edge: up to 14 measurements with repeats |
+| Search budget | PIRO-AREA `max_values` (7), PIRO-EDGE 14 PA values |
 | Temperature | The result is valid for the tested filament and nozzle temperature |
 
 ## Credits

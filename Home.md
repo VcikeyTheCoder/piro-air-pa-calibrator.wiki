@@ -3,8 +3,7 @@
 **PIRO-EDGE** finds pressure advance for Klipper with the load cell on the **PIRO-AIR** toolhead (HX717, 320 Hz).
 The nozzle extrudes fast and slow pulses into the air. The load cell measures the force at every speed change, and
 the plugin raises PA until the force dips after the slow-down. The result is the PA value where that dip begins,
-with an uncertainty and a grade. With dual PA the same pulses also give the PA for the speed-up: a push and a pull
-value for [dual_pa](https://github.com/VcikeyTheCoder/dual_pa) from one run.
+with an uncertainty and a grade.
 
 Tested on printers with more than 200 runs across several filaments. All examples in this wiki use one of those
 runs: **Run 7, Fibreel red PLA at 220 °C**, result **0.0878 ± 0.0007 (good)**.
