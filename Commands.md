@@ -8,7 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
-  [MODE=edge|fall|area] [DUAL=0|1] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [MODE=fall|area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
   [LINE_LENGTH=<mm>] [LINE_DIR=-1|0|1]
   [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```
@@ -64,7 +64,7 @@ Used by `PA_AUTO` before a print, see [Auto PA before every print](Auto-PA).
 
 | Option | Default | |
 |---|---|---|
-| `APPLY` | 0 | 1 = set the result as Klipper's PA. A poor result, an error or a cancel sets `FAIL_PA`. Never raises an error, so a print start goes on. With `DUAL=1` and [dual_pa](https://github.com/VcikeyTheCoder/dual_pa) installed: `SET_DUAL_PA PUSH= PULL=` when the push value is good or fair, otherwise push = pull |
+| `APPLY` | 0 | 1 = set the result as Klipper's PA. A poor result, an error or a cancel sets `FAIL_PA`. Never raises an error, so a print start goes on |
 | `FAIL_PA` | `fail_pa` (0.02) | Value set when there is no usable result |
 | `REUSE_HOURS` | `reuse_hours` (0) | With `APPLY=1`: reuse the last auto run when it is this recent and has the same filament, target temperature (±2 °C), fast flow (±5 %), method and smooth time. 0 = always test |
 | `RESTRICT` | 1 | 0 = run where the nozzle is: no Z check, no move to the test or park position. Only the temperature and homing checks remain. The klipper method's line is moved inside the axis limits |
@@ -76,8 +76,7 @@ PA_LOADCELL_TEST FILAMENT="PETG black"
 PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
 PA_LOADCELL_TEST METHOD=klipper
-PA_LOADCELL_TEST MODE=fall
-PA_LOADCELL_TEST DUAL=0
+PA_LOADCELL_TEST MODE=edge
 PA_LOADCELL_TEST MAX_VALUES=9 TEST_ACCEL=3000
 PA_LOADCELL_TEST SMOOTH_TIME=0.04
 PA_LOADCELL_TEST LINE_LENGTH=30 LINE_DIR=1
@@ -120,3 +119,16 @@ Run it once after installing and after hardware changes.
 `PIRO_TAP_STATUS`, `PIRO_TAP_TEST`, `PIRO_TAP_CALIBRATE MODE=THRESHOLD|DRIFT|QUALITY`,
 `PIRO_TAP_THERMAL_CALIBRATE`, `PIRO_TAP_THERMAL_APPLY`, `NOZZLE_CLEAN_CHECK` and `PIRO_TAP_SET_RATE`: see [PIRO-TAP probe](PIRO-TAP-probe#commands). Klipper's own probe
 commands (`PROBE`, `PROBE_ACCURACY`, `BED_MESH_CALIBRATE`, `Z_TILT_ADJUST`, ...) work with it as usual.
+
+## PIRO-LC load cell homing
+
+| Command | Description |
+|---|---|
+| `G28 Z` | Klipper's own homing with the load cell: 2 touches, 2 taps each ([how](PIRO-LC-load-cell-homing#how-g28-z-works)) |
+| `PIRO_LC_CALIBRATE [THICKNESS=0.08] [GROWTH=1 START= END= STEP=]` | Home Z, paper test, and with `GROWTH=1` nozzle growth after it. Then `SAVE_CONFIG` |
+| `PIRO_LC_PAPER_TEST [THICKNESS=] [START_Z=1]` | Paper test only (Z must be homed). TESTZ, then ACCEPT or ABORT |
+| `PIRO_LC_PAPER_THICKNESS VALUE=` | Paper thickness, also while the paper test runs |
+| `PIRO_LC_GROWTH_CALIBRATE [START=0] [END=200] [STEP=50] [SETTLE=20] [SAMPLES=3]` | Nozzle growth per °C at the current XY |
+| `NOZZLE_GROWTH_APPLY TEMP=` | In PRINT_START after the mesh: correct Z for growth from the last homing to TEMP (calls `PIRO_LC_GROWTH_APPLY`, `RESET=1` removes it) |
+| `PIRO_LC_TEST KIND=accuracy\|homing\|mesh\|ztilt\|growth` | A test whose taps are saved for the page (`SAMPLES=`, `COUNT=`, `REPEAT=`) |
+| `PIRO_LC_STATUS` | Paper offset, growth, last homing temperature |

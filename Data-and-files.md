@@ -2,8 +2,22 @@
 
 ## Storage
 
+Everything the plugins save is in one folder, outside the config folder. The config folder only holds the
+`.cfg` files you edit.
+
 ```
-~/printer_data/pa_loadcell/
+~/printer_data/prio_edge/
+  pa_auto/      PA calibrator (below)
+  eddy/         PIRO-TAP
+  loadcell/     PIRO-LC
+  backups/      config files as they were before a change: <name>.<date>.bak, newest 10 of each
+```
+
+`install.sh` moves the older folders (`~/printer_data/pa_loadcell`, `~/printer_data/piro_tap`) and the
+`*.bak-pa_loadcell` files from the config folder here once. Until then the old folders are still used.
+
+```
+~/printer_data/prio_edge/pa_auto/
   run_0007/
     meta.json        settings, result, search steps, tags
     seg_000.json     one recording per PA value: times, forces, markers
@@ -26,10 +40,10 @@ Klipper starts. Imported files are checked field by field: numbers must be numbe
 
 Runs from older versions are re-analysed once when first opened (in the background, not while a test runs).
 A run with two sensors stores the second one in each `seg_NNN.json` under `channels`.
-PIRO-TAP keeps its own folder:
+PIRO-TAP:
 
 ```
-~/printer_data/piro_tap/
+~/printer_data/prio_edge/eddy/
   piro_tap_state.json  quality limits (MODE=QUALITY) and the last thermal calibration (points and line)
   taps/
     tap_000123.json    one touch: X, Y, Z, quality, nozzle °C, speed, its samples and fitted lines
@@ -37,6 +51,18 @@ PIRO-TAP keeps its own folder:
 
 The last 400 touches are kept; older ones are deleted. Touch files are written without waiting for the disk, so a
 mesh is not slowed down (a power cut can lose the last few).
+
+PIRO-LC:
+
+```
+~/printer_data/prio_edge/loadcell/
+  state.json           latest Z homing temperature, paper thickness, last paper test, growth calibration
+  sessions/
+    index.json         one row per test started from the page
+    s_000012.json      one test: every tap with time, X, Y, Z, temperatures and peak force
+```
+
+The newest 500 tests are kept. Files are written on a worker thread.
 
 ## Export and import
 

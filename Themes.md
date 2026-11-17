@@ -51,7 +51,7 @@ Built like a tmux + Neovim screen:
 | Part | Contents |
 |---|---|
 | Top bar | Tabs as tmux windows (`1:live 2:pa test …`), clock, printer status |
-| Tree | `~/printer_data/pa_loadcell`: runs with their result (✗ = failed), recordings, themes, config. Click a run to open it |
+| Tree | `~/printer_data/prio_edge/pa_auto`: runs with their result (✗ = failed), recordings, themes, config. Click a run to open it |
 | Dashboard | Pixel **PIRO-EDGE** logo, menu with keys, last result |
 | Windows | Thin borders with the title in the border |
 | Results | PA shown in large pixel digits |
@@ -88,7 +88,7 @@ http://<printer>/loadcell/?theme=cat&mode=light
 3. Edit the file.
 4. **Import theme** loads it. It is stored on the printer and appears under **Custom themes** in every browser.
 
-Custom themes are stored in `~/printer_data/pa_loadcell/themes/<id>.json`. Files can also be copied there
+Custom themes are stored in `~/printer_data/prio_edge/pa_auto/themes/<id>.json`. Files can also be copied there
 directly; they appear after a page reload.
 
 ### File format

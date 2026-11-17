@@ -15,6 +15,7 @@
 - [Mainsail mini window](Mainsail-mini-window)
 - [BTT Eddy as a pressure sensor](BTT-Eddy)
 - [PIRO-TAP probe](PIRO-TAP-probe)
+- [PIRO-LC load cell homing](PIRO-LC-load-cell-homing)
 
 **Inside**
 

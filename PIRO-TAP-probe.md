@@ -161,7 +161,7 @@ the homing temperature. `PIRO_TAP_THERMAL_APPLY RESET=1` removes the offset.
 | `max_probe_temp` | 0 | °C, refuse to probe hotter (0 = no limit; the thermal calibration ignores it) |
 | `max_noise_hz` | 0 | Largest raw noise (SD) allowed in the tare, 0 = `trigger_hz` |
 | `thermal_coeff` | 0 | mm per °C. Set by `PIRO_TAP_THERMAL_CALIBRATE` |
-| `data_dir` | `~/printer_data/piro_tap` | Saved touches (`taps/`) and calibration results |
+| `data_dir` | `~/printer_data/prio_edge/eddy` | Saved touches (`taps/`) and calibration results |
 
 ## Sample rate
 

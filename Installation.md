@@ -42,7 +42,7 @@ The installer:
 | Restarts | Klipper, Moonraker, nginx |
 
 An existing `pa_loadcell.cfg` keeps its values. New options are added, obsolete ones are commented out.
-Backups: `*.bak-pa_loadcell`.
+Backups: `~/printer_data/prio_edge/backups/` (newest 10 of each file). Add `--lc` for [PIRO-LC load cell homing](PIRO-LC-load-cell-homing).
 
 ## First setup
 
@@ -72,7 +72,7 @@ Or press **Update** for `piro-air-pa-calibrator` on Mainsail's Machine page.
 cd ~/piro-air-pa-calibrator && bash install.sh --uninstall
 ```
 
-`pa_loadcell.cfg` and recorded runs (`~/printer_data/pa_loadcell`) are kept.
+`pa_loadcell.cfg` and recorded runs (`~/printer_data/prio_edge`) are kept.
 
 ## Options
 
