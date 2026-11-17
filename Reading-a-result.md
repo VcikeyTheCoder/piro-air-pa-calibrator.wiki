@@ -7,8 +7,13 @@ reasoning behind each step see [How PIRO-EDGE works](How-PIRO-EDGE-works).
 
 ![Result card](images/ui-answer-area.png)
 
-The label after *Pressure advance* says which rule gave the number: **PIRO-FALL** (default), **PIRO-AREA** or
-**PIRO-EDGE**. The other rules' values on the same data are shown under the number. With `sensor: both` the
+The label after *Pressure advance* says which rule gave the number: **PIRO-EDGE** (default), **PIRO-FALL** or
+**PIRO-AREA**. With dual PA the big number is the **pull** value and the **push** value sits next to it with its
+own ± and grade; the command becomes `SET_DUAL_PA PUSH=… PULL=…`. See [Dual PA](How-PIRO-EDGE-works#dual-pa).
+
+![Push and pull](images/ui-answer-dual.png)
+
+ The other rules' values on the same data are shown under the number. With `sensor: both` the
 second sensor's own result is shown too, marked *compared, not applied*. The card above is Run 42 as PIRO-AREA; the tables below walk
 through Run 7, an edge run.
 
@@ -48,6 +53,8 @@ Each warning lowers the grade by one step.
 | Pressure still rising at PA 0 … | PIRO-AREA: the nozzle was still filling at the start | Set `prime_steady: 1` |
 | Fewer than 2 values within 0.015 … the result | PIRO-AREA: the crossing is not surrounded by tested values | Raise `max_values`, or run again |
 | Speed-up and slow-down areas disagree | PIRO-AREA: the two edges alone cross far apart | Check pulse settings and the load cell mounting |
+| Push … is outside the tested values (extrapolated) | Dual PA, fall: the speed-up line crosses 0 past the tested values | Use it with care, or run in edge mode |
+| Push below pull | Dual PA: the speed-up needs less PA than the slow-down | Check pulse settings; repeat the test |
 
 Run 7 has no warnings.
 
@@ -143,6 +150,14 @@ edge; where it crosses 0 is the edge, 0.0884. The shaded band is the uncertainty
 not drawn ("3 out of view").
 
 A good run has the points close to the line and short error bars.
+
+## Push vs PA
+
+![Push vs PA](images/ui-fig-push.png)
+
+Dual PA only. Edge: the overshoot after the speed-up at every value, the line through the values just past the
+corner and where the overshoot starts (the push value). Fall: the speed-up area and its line through 0. The grey
+dashed line is the pull value. Hollow points are not in the line.
 
 ## All PA values
 
