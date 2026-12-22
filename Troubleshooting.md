@@ -37,8 +37,10 @@
 | `No dip up to PA …` | Even `pa_limit` does not overshoot | Check for slip or a partial clog. Soft filament: raise `pa_limit` |
 | `Load cell data timed out` | Samples stopped arriving | Run `PA_LOADCELL_DIAG`; check wiring |
 | `Stopped at MAX_FILAMENT …` | Search needed more values than planned | Raise `max_filament` |
-| `search limit reached (14 PA values)` | Noisy dips kept the search going | See the warnings; check the pulse trace |
-| `pressure step not settled, repeating reference` (edge mode) or the warning *Pressure still rising at PA 0* (area mode) | The pushing force is still growing at PA 0: the nozzle was not full (after an unload, a long retract or a filament change) | Keep `prime_steady: 1` (the default) |
+| `search limit reached (7 PA values)` | The search wanted more values than `max_values` | See the warnings; raise `max_values` if they ask for values beside an edge |
+| `Dip already at PA …, the lowest tested` | Every value above 0 dips: no clean value below the fall edge | Check the load cell and the nozzle |
+| `No dip and overshoot up to PA …` | Even `pa_limit` neither dips nor overshoots | Check the filament path (slip, partial clog) or raise `pa_limit` |
+| The note *Pressure still rising at PA 0* (fall and area modes) | The pushing force is still growing at PA 0: the nozzle was not full (after an unload, a long retract or a filament change) | Keep `prime_steady: 1` (the default) |
 | `prime … PRIME_MAX reached, pressure still rising` | The prime used `prime_max` and the force was still growing | Raise `prime_max`; check the extruder grips the filament |
 | `load cell noise while moving is …x the still noise` | Klipper method: frame or belt vibration reaches the load cell | Lower `test_accel`, try the other `move_axis`, or use the push method |
 
