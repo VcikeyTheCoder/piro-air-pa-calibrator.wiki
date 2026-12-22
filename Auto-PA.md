@@ -93,8 +93,9 @@ All targets are kept inside the axis limits.
 ## Variables
 
 At the top of each macro in `pa_auto.cfg`. The file is yours: `install.sh` never overwrites it. The one change it
-makes: `variable_mode: "area"` (the earlier default) becomes `"fall"`, with a backup in `~/printer_data/prio_edge/backups/`. A copy from an
-earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `fall` (`fit` is read as
+makes: an untouched earlier default `variable_mode` (`"area"` or `"fall"` with its original comment) becomes `"edge"`
+(PIRO-EDGE balanced, the default since v0.9.1), with a backup in `~/printer_data/prio_edge/backups/`. A copy from an
+earlier version still has `method "klipper"` and `mode "fit"`: change them to `push` and `edge` (`fit` is read as
 `area`), or copy the new file from `~/piro-air-pa-calibrator/klipper/pa_auto.cfg`.
 After editing, `FIRMWARE_RESTART`.
 
@@ -106,7 +107,7 @@ After editing, `FIRMWARE_RESTART`.
 | | `pos_z` | 15 | mm |
 | | `travel_speed` | 200 | mm/s |
 | `PA_AUTO_RUN` | `method` | push | `push` or `klipper` |
-| | `mode` | fall | `fall`, `area` or `edge` |
+| | `mode` | edge | `edge` (PIRO-EDGE balanced), `fall` or `area` |
 | | `reuse_hours` | 1 | reuse a matching result this recent, 0 = always test |
 | | `fail_pa` | 0.02 | set on a poor result, an error or a cancel |
 | | `line_axis` | Y | klipper method: X or Y |
