@@ -2,11 +2,12 @@
 
 **PIRO-EDGE** finds pressure advance for Klipper with the load cell on the **PIRO-AIR** toolhead (HX717, 320 Hz).
 The nozzle extrudes fast and slow pulses into the air. The load cell measures the force at every speed change, and
-the plugin raises PA until the force dips after the slow-down. The result is the PA value where that dip begins,
-with an uncertainty and a grade.
+the plugin finds the PA where the force starts to dip after a slow-down (fall edge) and where it starts to overshoot
+after a speed-up (rise edge). The result, **PIRO-EDGE balanced**, is halfway between them, with an uncertainty and a
+grade.
 
-Tested on printers with more than 200 runs across several filaments. All examples in this wiki use one of those
-runs: **Run 7, Fibreel red PLA at 220 °C**, result **0.0878 ± 0.0007 (good)**.
+Tested on printers with more than 200 runs across several filaments. The PIRO-EDGE examples in this wiki use
+**Run 215, Fibreel PLA at 225 °C**, result **0.0530 ± 0.0004 (good)**.
 
 ## Pages
 
@@ -30,10 +31,10 @@ runs: **Run 7, Fibreel red PLA at 220 °C**, result **0.0878 ± 0.0007 (good)**.
 
 ![Overview](images/fig-overview.png)
 
-| | Run 7 |
+| | Run 215 |
 |---|---|
-| Filament | Fibreel red PLA, 220 °C |
-| PA values tested | 6 (0, 0.1, 0.0935, 0.0765, 0.078, 0.0885) |
-| Time / filament | 1:05 / 159 mm |
-| Edge (as tested) | 0.0884 |
-| Klipper PA | **0.0878 ± 0.0007, good** |
+| Filament | Fibreel PLA, 225 °C, 18.3 mm³/s |
+| Fall edge (dip starts) | 0.0500 |
+| Rise edge (overshoot starts) | 0.0561 |
+| PIRO-EDGE balanced | **0.0530 ± 0.0004, good** |
+| PIRO-FALL / PIRO-AREA, same data | 0.0548 / 0.058 |
