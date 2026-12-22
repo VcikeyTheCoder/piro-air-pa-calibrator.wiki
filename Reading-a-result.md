@@ -1,25 +1,27 @@
 # Reading a result
 
-This page walks through the result of **Run 7** (Fibreel red PLA, 220 °C) as it appears in History. For the
+This page walks through the result of **Run 215** (Fibreel PLA, 225 °C, PIRO-EDGE balanced) as it appears in
+History. For the
 reasoning behind each step see [How PIRO-EDGE works](How-PIRO-EDGE-works).
 
 ## Result
 
 ![Result card](images/ui-answer-area.png)
 
-The label after *Pressure advance* says which rule gave the number: **PIRO-FALL** (default), **PIRO-AREA** or
-**PIRO-EDGE**. The other rules' values on the same data are shown under the number. With `sensor: both` the
+The label after *Pressure advance* says which rule gave the number: **PIRO-EDGE** (balanced, default),
+**PIRO-FALL** or **PIRO-AREA**. The other rules' values on the same data are shown under the number. With `sensor: both` the
 second sensor's own result is shown too, marked *compared, not applied*. The card above is Run 42 as PIRO-AREA; the tables below walk
-through Run 7, an edge run.
+through Run 215.
 
 ![Result](images/ui-result.png)
 
-| Item | Run 7 | Meaning |
+| Item | Run 215 | Meaning |
 |---|---|---|
-| Pressure advance | **0.0878** | The value for Klipper's `pressure_advance` |
-| ± | 0.0007 | Uncertainty: one standard error of the edge |
+| Pressure advance | **0.053** | The value for Klipper's `pressure_advance` |
+| ± | 0.0004 | Uncertainty: one standard deviation of the result over 500 redraws of the pulses |
+| Under it | Fall 0.0548 · Area 0.058 | The other rules on the same data |
 | Grade | good | From the uncertainty and the warnings (below) |
-| Command | `SET_PRESSURE_ADVANCE ADVANCE=0.0878` | **Copy** puts it on the clipboard |
+| Command | `SET_PRESSURE_ADVANCE ADVANCE=0.053` | **Copy** puts it on the clipboard |
 | Set as pick | | Stores the value as your pick for this run |
 
 ### Grade
@@ -30,7 +32,7 @@ through Run 7, an edge run.
 | fair | ≤ 8 % of PA (min 0.003) | Verify with a print | Use it, check corners on a print |
 | poor | above | Low confidence, repeat the test | Read the warnings, change settings, run again |
 
-Each warning lowers the grade by one step.
+Each warning lowers the grade by one step. Notes are shown but do not.
 
 ![Grade scale](images/fig-grade.png)
 
@@ -40,43 +42,53 @@ Each warning lowers the grade by one step.
 |---|---|---|
 | Weak signal (SNR …) | Step small compared to noise | Raise `fast_flow` or `cycles` |
 | Baseline drift …% of step | Slow level moves during a pulse | Let the hotend settle; check the load cell mounting |
-| One value above the edge; fit not verified | Only one dipping value near the edge | Run again; the search normally adds a second |
-| Gap between clean … and dip … | Large gap around the edge | Run again, or lower `upper_step` |
-| Rise edge … below the fall edge | Speed-up overshoot starts below the slow-down dip | Check pulse settings and `pressure_advance_smooth_time` |
+| Rise edge not found: the result is the fall edge | PIRO-EDGE: fewer than two values overshoot, or none is flat | Run again; raise `max_values` or `pa_max` |
+| Fall edge not found: the result is the rise edge | PIRO-EDGE: no clean value, or no dipping value | Run again; check the pulse trace |
+| No clean value near the fall edge; line extended | PIRO-EDGE: no value with dip < 0 within 0.012 of the fall edge | Run again |
+| Overshoot starts below the dip (note) | PIRO-EDGE: the rise edge is more than 0.003 below the fall edge. Seen with a long smooth time | Nothing; the result is still halfway |
 | Area line not straight (R² …) | PIRO-AREA: the balances bend away from a line, by more than the pulse noise explains | Repeat; check for filament slip |
 | One value moves the result by … | PIRO-AREA: leaving one value out moves the result a lot | Run again |
-| Pressure still rising at PA 0 … | PIRO-AREA: the nozzle was still filling at the start | Set `prime_steady: 1` |
+| Pressure still rising at PA 0 … (note) | PIRO-FALL / PIRO-AREA: the nozzle was still filling at the start | Set `prime_steady: 1` |
 | Fewer than 2 values within 0.015 … the result | PIRO-AREA: the crossing is not surrounded by tested values | Raise `max_values`, or run again |
-| Speed-up and slow-down areas disagree | PIRO-AREA: the two edges alone cross far apart | Check pulse settings and the load cell mounting |
+| Speed-up and slow-down areas disagree (note) | PIRO-AREA: the two areas alone cross far apart | Check pulse settings and the load cell mounting |
 
-Run 7 has no warnings.
+Run 215 has no warnings.
 
 ## Run info
 
-| Item | Run 7 |
+| Item | Run 215 |
 |---|---|
-| Nozzle | 220 °C at the start of the test |
-| Fast flow | 12.0 mm³/s for 0.60 s |
+| Nozzle | 225 °C at the start of the test |
+| Fast flow | 18.3 mm³/s for 0.60 s |
 | Slow flow | 1.80 mm³/s for 1.0 s |
-| Cycles | 6 (1 skipped) |
-| Prime | 20 mm at 12.0 mm³/s (with `prime_steady`: the length used and whether the pressure got steady) |
-| Smooth time | 25 ms (`pressure_advance_smooth_time` of the extruder) |
-| Duration | 1:05 |
-| Filament | 159 mm |
+| Cycles | 7 (1 skipped) |
+| Prime | 100 mm, steady |
+| Smooth time | 20 ms · push |
+| Duration | 2:04 |
+| Filament | 480 mm |
 
 ## Analysis
 
-![Analysis steps](images/ui-analysis-steps.png)
-
-| Line | Run 7 | Meaning |
+| Line | Run 215 | Meaning |
 |---|---|---|
-| Reference (PA 0) | Min 9 % above baseline | With no PA the force lags: it stays above the baseline after a slow-down. A dip here would be noise and would raise the limit (floor) |
-| Upper limit | PA 0.1 dips 11 % | `pa_max` is too much PA: the answer is below 0.1 |
-| Estimate | 0.0850 | First estimate from the depth of that dip |
-| Refine | 0.0935 dip, 0.0765 clean, 0.078 clean, 0.0885 clean | Values tested around the estimate |
-| Edge | Clean 0.0885, dip 0.0935. Line fit (3 values): 0.0884 | Where the dip reaches zero |
-| Area line | Crosses 0 at … | PIRO-AREA: where the gap and the overshoot are equal, see below |
-| Rise check | No overshoot in range | The speed-up edge gives no second estimate |
+| Search | 10 values (older PIRO-EDGE search) | A new run lists reference, upper limit and the values beside the edges, each with its dip and overshoot |
+| Method | Push, as on a 0.43 mm² line at 10000 mm/s² | How each PA value was applied |
+| Fall edge | 0.0500 ± 0.0002, line through 6 values | Where the dip after the slow-down reaches 0 |
+| Rise edge | 0.0561 ± 0.0007 | Where the overshoot after the speed-up starts |
+| Balanced | 0.053 ± 0.0004 | Halfway: the result |
+| Area line | crosses 0 at 0.0580 | PIRO-AREA on the same data, not used |
+| Other rules | fall 0.0548, area 0.058 | Not used |
+
+## Edge balance vs PA
+
+![Edge balance](https://github.com/VcikeyTheCoder/piro-air-pa-calibrator/raw/main/docs/images/fig-edge-balanced.png)
+
+Teal dots: the dip after the slow-down at every value, red dots: the overshoot after the speed-up, both in % of the
+pressure step with ±2 standard errors (+ = too much PA). The teal line goes through the dips of the values within
+0.012 of the fall edge (filled dots); hollow dots are left out. The red line is the overshoot fit: flat, then rising
+from the rise edge. Dashed: the two edges. Amber: the result, halfway, with its ± band.
+
+A good run has dips on both sides of 0 close to the teal line, and two or more red dots clearly above the flat part.
 
 ## Area balance vs PA
 
@@ -106,56 +118,36 @@ beside the crossing; the last one (amber) is the result.
 
 ![Search path](images/ui-fig-path.png)
 
-Each dot is one PA value in the order tested. PIRO-EDGE: teal clean, red dip beyond the noise limit. PIRO-AREA:
-teal area below 0, red above 0. The grey band is the
-range that can still hold the answer; it narrows with every value. Amber ticks are the estimates, the dashed line
-is the result.
+Each dot is one PA value in the order tested. PIRO-EDGE: teal no dip, red dips after the slow-down. PIRO-AREA:
+teal area below 0, red above 0. Amber ticks are the estimate before each value (PIRO-EDGE: halfway between the two
+edges so far), the dashed line is the result.
 
-Read it left to right: PA 0, then 0.1 (dips), then one value above and one below the estimate, then values that
-close the gap. A well-behaved run ends with a teal and a red dot close together around the dashed line.
+Read it left to right: PA 0, then 0.1, then values beside the edges. A well-behaved run ends with teal and red dots
+close together around the dashed line.
 
 ## Pulse trace
 
 ![Pulse trace](images/ui-fig-pulse.png)
 
-One pulse at the first dipping value (PA 0.0935, pulse 2), raw force in grams. Shaded areas are where the levels
-are measured: the slow level before, the fast level, the slow level after. The dashed baseline joins the two slow
-levels so slow drift cancels. After the slow-down the force goes 6 % of the step below the baseline: too much PA.
+One pulse (pulse 2) of a value near the result, raw force in grams. Shaded areas are where the levels are
+measured: the slow level before, the fast level, the slow level after. The dashed baseline joins the two slow
+levels so slow drift cancels.
 
 Look for a clean rectangle. Spikes, a sloped top or a missing step point to filament slip, a clog or a loose load
 cell.
-
-## Slow-down response
-
-![Slow-down response](images/ui-fig-curves.png)
-
-The force after the slow-down as a share of the step, median of all pulses, for the values near the edge. Above 0:
-too little PA (the force still lags). Below the red dashed noise limit: too much PA.
-
-In Run 7, 0.078 stays above 0, 0.0885 sits on 0, 0.0935 and 0.1 go below the limit.
-
-## Dip vs PA
-
-![Dip vs PA](images/ui-fig-dips.png)
-
-The dip at every value with ±2 standard errors. The amber line is the weighted fit through the values next to the
-edge; where it crosses 0 is the edge, 0.0884. The shaded band is the uncertainty. Values far from the edge are
-not drawn ("3 out of view").
-
-A good run has the points close to the line and short error bars.
 
 ## All PA values
 
 ![All PA values](images/ui-thumbs.png)
 
-One preview per value with its dip. Red border: dip. Click one to open the trace.
+One preview per value with its dip and overshoot. Red border: it dips. Click one to open the trace.
 
 ## Interpreting unusual results
 
 | What you see | Meaning |
 |---|---|
-| PA 0 already dips | Noise or vibration; the floor is raised and the result is less sure |
-| Upper limit climbs to `pa_limit` without a dip | Filament path problem or very soft filament ("No dip up to …") |
+| Every value above 0 dips | "Dip already at PA …": check the load cell and the nozzle |
+| Upper limit climbs to `pa_limit` | Filament path problem or very soft filament ("No dip and overshoot up to …") |
 | Search path zig-zags, many values | Noisy dips; check the warnings and the pulse trace |
 | Dips not getting deeper with PA | Pulses not reaching the nozzle (slip) |
-| Grade poor with "Gap between …" | Run again; the edge was not narrowed enough |
+| Grade lower with "Rise edge not found" | Nothing overshoots in range: raise `max_values` or `pa_max` |
