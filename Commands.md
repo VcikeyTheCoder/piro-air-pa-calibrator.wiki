@@ -8,7 +8,7 @@ PA_LOADCELL_TEST [PA_MAX=<value>] [UPPER_STEP=<value>] [PA_LIMIT=<value>] [CYCLE
   [PRIME_LENGTH=<mm>] [PRIME_FLOW=<mm³/s>] [PRIME_REST=<s>] [REST_TIME=<s>]
   [SKIP_FIRST=<0|1>] [MAX_FILAMENT=<mm>]
   [TEST_X=<mm>] [TEST_Y=<mm>] [PARK_X=<mm>] [PARK_Y=<mm>] [FILAMENT=<name>]
-  [MODE=fall|area|edge] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
+  [MODE=edge|fall|area] [METHOD=push|klipper] [AREA_WINDOW=<s>] [MAX_VALUES=<n>] [MOVE_AXIS=X|Y] [TEST_ACCEL=<mm/s²>] [SMOOTH_TIME=<s>]
   [LINE_LENGTH=<mm>] [LINE_DIR=-1|0|1]
   [APPLY=0|1] [FAIL_PA=<value>] [REUSE_HOURS=<h>] [RESTRICT=0|1]
 ```
@@ -31,30 +31,32 @@ Before starting, the test checks:
 
 During the test Klipper's pressure advance is set to 0.000001 (push method: keeps Klipper's smoothing on) or to
 each tested value (klipper method), and restored afterwards. The nozzle moves to the test
-position, primes, runs the search and parks. Progress is printed to the console. Run 7:
+position, primes, runs the search and parks. Progress is printed to the console (this one from the test printer
+of the development harness, PIRO-EDGE balanced):
 
 ```
 PIRO-EDGE: reference PA 0
-PIRO-EDGE: PA 0.0000 reference: no dip (dip +9%, limit 3%)
-PIRO-EDGE: PA 0.1000 upper: too high (dip -11%, limit 3%)
-PIRO-EDGE: estimate 0.0850
-PIRO-EDGE: PA 0.0935 bracket: too high (dip -5%, limit 3%)
-PIRO-EDGE: PA 0.0765 bracket: no dip (dip +2%, limit 3%)
-PIRO-EDGE: estimate 0.0867
-PIRO-EDGE: PA 0.0780 bracket: no dip (dip +2%, limit 3%)
-PIRO-EDGE: estimate 0.0867
-PIRO-EDGE: PA 0.0885 refine: no dip (dip +0%, limit 3%)
-PIRO-EDGE: PA 0.0878 +- 0.0007 (good)
-Run 7 complete: 6 PA values, PIRO-EDGE PA 0.0878 +- 0.0007 (good)
+PIRO-EDGE: PA 0.0000 reference: dip -3.9%, overshoot -3.9%
+PIRO-EDGE: PA 0.1000 upper: dip +80.3%, overshoot +80.4%
+PIRO-EDGE: estimate 0.0448 (fall edge 0.0428, rise edge 0.0468)
+PIRO-EDGE: PA 0.0470 edge: dip +2.5%, overshoot +2.4%
+PIRO-EDGE: estimate 0.0474 (fall edge 0.0454, rise edge 0.0494)
+PIRO-EDGE: PA 0.0425 edge: dip -0.3%, overshoot -0.4%
+PIRO-EDGE: estimate 0.0441 (fall edge 0.0431, rise edge 0.0451)
+PIRO-EDGE: PA 0.0520 edge: dip +9.4%, overshoot +9.5%
+PIRO-EDGE: estimate 0.0443 (fall edge 0.0434, rise edge 0.0452)
+PIRO-EDGE: PA 0.0375 edge: dip -0.8%, overshoot -0.8%
+PIRO-EDGE: measuring done, analysing
+Run 1 complete: 6 PA values, PIRO-EDGE PA 0.0430 +- 0.0002 (good)
 ```
 
 Apply the result:
 
 ```
-SET_PRESSURE_ADVANCE ADVANCE=0.0878
+SET_PRESSURE_ADVANCE ADVANCE=0.0430
 ```
 
-To keep it, set `pressure_advance: 0.0878` in `[extruder]`, or put the command in the filament's start G-code.
+To keep it, set `pressure_advance` in `[extruder]`, or put the command in the filament's start G-code.
 
 **Cancel test** on the page stops after the current pulse. The partial run is saved.
 
@@ -76,7 +78,7 @@ PA_LOADCELL_TEST FILAMENT="PETG black"
 PA_LOADCELL_TEST FAST_FLOW=8 CYCLES=4
 PA_LOADCELL_TEST PA_MAX=0.3 PA_LIMIT=0.8 UPPER_STEP=0.1
 PA_LOADCELL_TEST METHOD=klipper
-PA_LOADCELL_TEST MODE=edge
+PA_LOADCELL_TEST MODE=fall
 PA_LOADCELL_TEST MAX_VALUES=9 TEST_ACCEL=3000
 PA_LOADCELL_TEST SMOOTH_TIME=0.04
 PA_LOADCELL_TEST LINE_LENGTH=30 LINE_DIR=1
