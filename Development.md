@@ -47,7 +47,13 @@ import json, sys
 sys.path.insert(0, 'klipper')
 from pa_loadcell import analysis
 
-run = json.load(open('Run_7.palc.json'))
-res = analysis.run_result(run['meta']['segments'], 'edge')     # or 'area'
-print(res['pa'], res['unc'], res['grade'])      # 0.0884 0.0008 good
+run = json.load(open('Run_215.palc.json'))
+m = run['meta']
+segs = []                                       # score every PA value from its raw samples
+for i, s in enumerate(run['segments']):
+    sc = analysis.edge_score(s['t'], s['f'], s['markers'], m.get('smooth_time') or 0.04)
+    if sc:
+        segs.append({'idx': i, 'pa': s['pa'], 'piro': sc})
+res = analysis.run_result(segs, 'edge')         # or 'fall', 'area'
+print(res['pa'], res['unc'], res['grade'])      # 0.053 0.0004 good
 ```
