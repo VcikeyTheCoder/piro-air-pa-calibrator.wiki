@@ -53,9 +53,9 @@ Two independent choices:
 
 | Option | Default | Edit | Description |
 |---|---|---|---|
-| `mode` | fall | page, run (`MODE`) | `fall`: PIRO-FALL, the PA where the area after the slow-down is 0 (no lag, no dip). `area`: PIRO-AREA, the PA where the gap after every speed change and the overshoot have the same area, speed-up and slow-down together. `edge`: PIRO-EDGE, the highest PA without a dip after the slow-down. Every run computes all three; the mode picks the one that is used |
+| `mode` | edge | page, run (`MODE`) | `edge`: PIRO-EDGE balanced, halfway between the PA where the force starts to dip after the slow-down and where it starts to overshoot after the speed-up. `fall`: PIRO-FALL, the PA where the area after the slow-down is 0 (no lag, no dip). `area`: PIRO-AREA, the PA where the gap after every speed change and the overshoot have the same area, speed-up and slow-down together. Every run computes all three; the mode picks the one that is used |
 | `area_window` | 0.15 | page, run | Fall and area: seconds of force summed after every speed change |
-| `max_values` | 7 | page, run | Fall and area: most PA values one search tests (3 to 14) |
+| `max_values` | 7 | page, run | Most PA values one search tests, every mode (3 to 14) |
 | `method` | push | page, run (`METHOD`) | `push`: no XY motion; extrude-only moves follow exactly what Klipper's own PA does on a line with the same filament per mm and `test_accel`, with Klipper's smoothing. `klipper`: Klipper's own PA on a short back-and-forth XY line |
 | `move_axis` | Y | page, run | Line axis for the klipper method |
 | `test_accel` | 5000 | page, run | Toolhead accel, mm/s², capped at `max_accel`. Klipper method: the line's accel. Push: the accel of the line it copies |
@@ -65,10 +65,10 @@ Two independent choices:
 
 ![Method settings](images/ui-settings-method.png)
 
-See [PIRO-FALL](How-PIRO-EDGE-works#piro-fall), [PIRO-AREA](How-PIRO-EDGE-works#piro-area),
+See [The two edges](How-PIRO-EDGE-works#the-two-edges), [PIRO-FALL](How-PIRO-EDGE-works#piro-fall), [PIRO-AREA](How-PIRO-EDGE-works#piro-area),
 [The push method](How-PIRO-EDGE-works#the-push-method) and [Klipper method](How-PIRO-EDGE-works#klipper-method).
-`install.sh` moves an untouched `mode: fit` or `mode: area` (earlier defaults) to `fall`, also in `pa_auto.cfg`, and an
-untouched `method: klipper` to `push`. A mode you set to `edge` stays.
+`install.sh` moves an untouched earlier default mode (`fit`, `area`, or `fall` with its original comment) to `edge`,
+also in `pa_auto.cfg`, and an untouched `method: klipper` to `push`. If you want `fall`, set it again after updating.
 
 Older files with `pa_method:` or `pick:` are renamed by `install.sh`; the command parameters `PA_METHOD` and
 `PICK` still work.
